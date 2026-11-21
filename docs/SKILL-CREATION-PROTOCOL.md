@@ -132,6 +132,10 @@ commit:
       gate requires one row per skill).
 - [ ] Bump the **count headers** in `README.md`, `AGENTS.md`, and `docs/PLAN.md` (skills
       total).
+- [ ] Add the skill to **exactly one rack pack** in `.claude-plugin/marketplace.json`, then
+      run `bash tests/packs.sh --write` to refresh the table in [PACKS.md](PACKS.md). The
+      gate fails on a skill in no pack; a `metadata.depends-on` target must sit in the same
+      pack or in `cm-core`.
 - [ ] Any new repo-relative markdown link must resolve (no ghost references).
 
 ## Step 7 — Validate & ship

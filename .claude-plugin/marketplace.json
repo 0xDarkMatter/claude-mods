@@ -10,6 +10,258 @@
       "name": "claude-mods",
       "description": "Skills, rules, hooks, agents and output styles for Claude Code: test-gated landing for parallel agent work, framework knowledge with staleness verifiers, and security checks aimed at the agent itself",
       "source": "./"
+    },
+    {
+      "name": "cm-core",
+      "description": "Always-on base: the skills the rules, hooks and commands call by name - git and GitHub flow, push preflight, review, dependency and prompt-injection defense, repo audit, Claude Code internals, tool routing, inter-session mail",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./tool-discovery",
+        "./git-ops",
+        "./github-ops",
+        "./push-preflight",
+        "./review",
+        "./supply-chain-defense",
+        "./prompt-injection-defense",
+        "./repo-doctor",
+        "./claude-code-ops",
+        "./pigeon"
+      ]
+    },
+    {
+      "name": "cm-fleet",
+      "description": "Parallel and recurring agent work: worker fan-out, test-gated landing, scheduled loops, improvement loops, cloud sandboxes",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./parallel-ops",
+        "./fleet-ops",
+        "./fleet-worker",
+        "./loop-ops",
+        "./iterate",
+        "./spawn",
+        "./sandbox-ops"
+      ]
+    },
+    {
+      "name": "cm-agent-dev",
+      "description": "Building on and extending Claude: the Claude API, MCP servers, skill authoring, evals, permissions, session analysis and recovery",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./claude-api-ops",
+        "./mcp-ops",
+        "./skill-creator",
+        "./auto-skill",
+        "./evals-ops",
+        "./setperms",
+        "./introspect",
+        "./summon"
+      ]
+    },
+    {
+      "name": "cm-shell",
+      "description": "Modern CLI tool skills: file and code search, find-and-replace, line counts, JSON/YAML processing, log analysis, document conversion, task running",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./file-search",
+        "./find-replace",
+        "./structural-search",
+        "./code-stats",
+        "./data-processing",
+        "./log-ops",
+        "./markitdown",
+        "./task-runner"
+      ]
+    },
+    {
+      "name": "cm-project",
+      "description": "Project knowledge and planning: decision records, doc consolidation, knowledge bundles, scaffolding, plans, code explanation, tech-debt scans, Linear",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./adr-ops",
+        "./doc-scanner",
+        "./okf-ops",
+        "./scaffold",
+        "./project-planner",
+        "./explain",
+        "./atomise",
+        "./techdebt",
+        "./linear-ops"
+      ]
+    },
+    {
+      "name": "cm-quality",
+      "description": "Testing, debugging and change safety: test engineering, Playwright, Cypress, debugging, profiling, refactoring, migrations",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./test-engineering",
+        "./playwright-ops",
+        "./cypress-ops",
+        "./debug-ops",
+        "./perf-ops",
+        "./refactor-ops",
+        "./migrate-ops"
+      ]
+    },
+    {
+      "name": "cm-security",
+      "description": "Application and machine security: OWASP review, authentication and authorization, CA trust checks",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./security-ops",
+        "./auth-ops",
+        "./ca-trust-ops"
+      ]
+    },
+    {
+      "name": "cm-python",
+      "description": "Python: environments, typing, async, pytest, FastAPI, databases, observability, CLIs, PyPI publishing, Django Unfold admin",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./python-env",
+        "./python-typing-ops",
+        "./python-async-ops",
+        "./python-pytest-ops",
+        "./python-fastapi-ops",
+        "./python-database-ops",
+        "./python-observability-ops",
+        "./python-cli-ops",
+        "./pypi-ops",
+        "./unfold-admin"
+      ]
+    },
+    {
+      "name": "cm-frontend",
+      "description": "JavaScript and TypeScript front ends: React, Vue, Next.js, Astro, Tailwind, shadcn/ui, Payload CMS, accessibility, Core Web Vitals, package managers",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./javascript-ops",
+        "./typescript-ops",
+        "./react-ops",
+        "./vue-ops",
+        "./nextjs-ops",
+        "./astro-ops",
+        "./tailwind-ops",
+        "./shadcn-ops",
+        "./payloadcms-ops",
+        "./a11y-ops",
+        "./web-perf-ops",
+        "./package-manager-ops"
+      ]
+    },
+    {
+      "name": "cm-php",
+      "description": "PHP sites: Craft CMS, Laravel, DDEV local environments, Mix-to-Vite and Vue 2-to-3 front-end upgrades",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./craftcms-ops",
+        "./laravel-ops",
+        "./ddev-ops",
+        "./frontend-upgrade-ops"
+      ]
+    },
+    {
+      "name": "cm-backend",
+      "description": "Services and command-line tools: API design, REST, Hono, Go, Rust, Bash, CLI patterns",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./api-design-ops",
+        "./rest-ops",
+        "./hono-ops",
+        "./go-ops",
+        "./rust-ops",
+        "./bash-ops",
+        "./cli-ops"
+      ]
+    },
+    {
+      "name": "cm-data",
+      "description": "Databases and analysis: PostgreSQL, SQLite, SQL patterns, R, LevelDB stores",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./postgres-ops",
+        "./sqlite-ops",
+        "./sql-ops",
+        "./r-ops",
+        "./leveldb-ops"
+      ]
+    },
+    {
+      "name": "cm-devops",
+      "description": "Infrastructure and delivery: Docker, Kubernetes, Terraform, CI/CD, nginx, monitoring, Sentry, Cloudflare, Process Compose, portless",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./docker-ops",
+        "./kubernetes-ops",
+        "./terraform-ops",
+        "./ci-cd-ops",
+        "./nginx-ops",
+        "./monitoring-ops",
+        "./sentry-ops",
+        "./cloudflare-ops",
+        "./process-compose-ops",
+        "./portless-ops"
+      ]
+    },
+    {
+      "name": "cm-systems",
+      "description": "Workstation and network diagnosis: Windows, macOS, DNS and routing, Asus routers",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./windows-ops",
+        "./mac-ops",
+        "./net-ops",
+        "./asus-router-ops"
+      ]
+    },
+    {
+      "name": "cm-design",
+      "description": "Design assets: colour, icons, SVG brand tinting, Figma",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./color-ops",
+        "./icon-ops",
+        "./svg-brand-tint-ops",
+        "./figma-ops"
+      ]
+    },
+    {
+      "name": "cm-graphics",
+      "description": "Creative coding: generative art, three.js, isometric scenes, Mapbox maps",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./genart-ops",
+        "./threejs-ops",
+        "./isometric-ops",
+        "./mapbox-ops"
+      ]
+    },
+    {
+      "name": "cm-media",
+      "description": "Media files: ffmpeg, yt-dlp, background removal, screenshots",
+      "source": "./skills",
+      "strict": false,
+      "skills": [
+        "./ffmpeg-ops",
+        "./ytdlp-ops",
+        "./rembg-ops",
+        "./screenshot"
+      ]
     }
   ]
 }

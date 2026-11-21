@@ -111,6 +111,10 @@ jobs:
         if: needs.scope.outputs.full == 'true'
         run: bash tests/doc-drift.sh
 
+      - name: Packs gate (every skill in exactly one rack pack; docs/PACKS.md matches)
+        if: needs.scope.outputs.full == 'true'
+        run: bash tests/packs.sh
+
       - name: Agnostic gate (no author-specific identifiers in a public repo)
         if: needs.scope.outputs.full == 'true'
         run: bash tests/agnostic.sh
@@ -136,6 +140,10 @@ jobs:
       - name: Run skill behavioural test suites
         if: needs.scope.outputs.full == 'true'
         run: bash tests/run-skill-tests.sh
+
+      - name: Copy-install parity (installers copy skills/ unchanged; packs never reach the target)
+        if: needs.scope.outputs.full == 'true'
+        run: bash tests/install-copy.sh
 
       - name: Process-substitution guards (break each producer, the suite must fail)
         if: needs.scope.outputs.full == 'true'
@@ -176,6 +184,10 @@ jobs:
       - name: Install guard + doctor behavioural tests
         shell: bash
         run: bash tests/install-guard.sh
+
+      - name: Copy-install parity (install.sh and install.ps1)
+        shell: bash
+        run: bash tests/install-copy.sh
 
       # The real Windows PowerShell 5.1 parser over every tracked PowerShell file.
       # --require-parse turns a missing 5.1 host into a failure, not a skip.

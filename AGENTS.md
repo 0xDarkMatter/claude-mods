@@ -22,7 +22,7 @@ and usage live in [README.md](README.md); this file is for agents working on the
 
 | Directory | Purpose |
 |-----------|---------|
-| `.claude-plugin/` | Plugin metadata (plugin.json) |
+| `.claude-plugin/` | Plugin metadata (plugin.json) and the marketplace: the whole-repo plugin plus the `cm-*` rack packs, each a subset of `skills/` (`docs/PACKS.md`) |
 | `agents/` | Expert subagent prompts (.md files) |
 | `commands/` | Slash command definitions |
 | `skills/` | Skill definitions with SKILL.md |
@@ -60,6 +60,8 @@ On "INIT:" message at session start:
 | [`fleetflow`](https://github.com/0xDarkMatter/fleetflow) (own repo) | Heterogeneous GLM/Codex/Grok/Pi/Anthropic worker fleets from one session; extracted 2026-08-01, mounted as `/fleetflow` via junction at `~/.claude/skills/fleetflow` |
 | `tests/validate.sh` | Frontmatter + naming gate; enforces the description-budget cap (combined description+when_to_use, hard-fails over budget) |
 | `tests/spec.sh` | Agent Skills spec gate: the spec's own validator (`skills-ref`, pinned, via `uv`) on every skill, allowing Claude Code's documented fields top-level; fixture self-test first. Size is not checked here (that is `tests/skill-size.sh`). Policy: `docs/SKILL-SUBAGENT-REFERENCE.md` |
+| `tests/packs.sh` | Rack-pack gate: every skill in exactly one `cm-*` pack, pack paths exist (`claude plugin validate` does not check them), size limits, `depends-on` stays in-pack or in `cm-core`, and `docs/PACKS.md`'s table matches `marketplace.json` (`--write` regenerates it). Self-tests on a synthetic repo first |
+| `tests/install-copy.sh` | Copy-install parity: both installers copy `skills/` unchanged into a temp `CLAUDE_DIR`, and nothing about packs or plugins reaches it |
 | `tests/doc-drift.sh` | Counts-on-disk vs docs gate; also checks section-map markers and skill-frontmatter ghost references (related-skills/depends-on naming a skill not on disk) |
 | `tests/agnostic.sh` | Public-repo gate: fails on user-profile paths with real names, plus anything in the author's PRIVATE deny list; legit look-alikes go in `tests/agnostic-allow.txt` |
 | `tests/skill-size.sh` | Warns when a SKILL.md body passes ~5,000 tokens (chars / 3.6): after compaction only the first 5,000 tokens of a skill survive, so hard rules go first. `--report`, `--strict` |
@@ -83,6 +85,8 @@ On "INIT:" message at session start:
   with EXAMPLES).
 - Counts in README.md, AGENTS.md and docs/PLAN.md move with the files on disk in the same
   commit (`tests/doc-drift.sh` fails otherwise).
+- A new skill joins exactly one rack pack in `.claude-plugin/marketplace.json` in the same
+  commit, then `bash tests/packs.sh --write` (`docs/PACKS.md`).
 
 ## Landmines
 
@@ -140,6 +144,10 @@ On "INIT:" message at session start:
   ours + theirs - base: in a merge, `git diff HEAD -- <file>` must add and remove the
   same lines as `git diff $(git merge-base HEAD MERGE_HEAD) MERGE_HEAD -- <file>`, and
   likewise with `HEAD` and `MERGE_HEAD` swapped.
+- **`skills/` is every rack pack's plugin root.** Pack entries use `source: "./skills"`, so a
+  `.claude-plugin/`, `hooks/`, `commands/`, `agents/` or `skills/` folder directly under
+  `skills/` would load in every pack, and pointing a pack at the repo root makes it load
+  every skill and run every hook. `tests/packs.sh` refuses both; why: `tests/packs.py` header.
 - Never touch `.claude/worktrees/`, `$WORKTREE_ROOT/`, or any repo's git worktree state
   (see `rules/worktree-boundaries.md`) — it looks orphaned and isn't.
 - **`WORKTREE_ROOT` is a live env var on maintainer machines** and moves every lane to
@@ -206,7 +214,7 @@ On "INIT:" message at session start:
 ## Testing
 
 ```bash
-just check        # THE gate: validate + spec + doc-drift + agnostic + hook contracts + resource contracts + PowerShell 5.1 parse + skill size + reference contents (both warn-only) + skill suites + e2e suites + procsub-guard mutations
+just check        # THE gate: validate + spec + doc-drift + packs + agnostic + hook contracts + resource contracts + PowerShell 5.1 parse + skill size + reference contents (both warn-only) + skill suites + e2e suites + copy-install parity + procsub-guard mutations
 just check-fast   # same minus the behavioural suites (per-skill and e2e)
 just check-changed [base]  # DEV ONLY: checks covering what changed (map: tests/changed-map.tsv), 4 at once
 ```

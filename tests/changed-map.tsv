@@ -26,7 +26,7 @@
 # @always: cheap whole-repo static gates, run on every check-changed (a few seconds each).
 # @serial: suites too heavy to share the machine; run alone after the parallel batch
 #          (two concurrent fleet-ops runs flake - AGENTS.md Landmines, land-gate-contention).
-@always	gate:spec gate:doc-drift gate:agnostic gate:skill-hygiene gate:skill-size gate:reference-contents
+@always	gate:spec gate:doc-drift gate:packs gate:agnostic gate:skill-hygiene gate:skill-size gate:reference-contents
 @serial	suite:fleet-ops e2e:fleet-ops
 
 # --- shared territory: anything here can break anything, so run it all --------------

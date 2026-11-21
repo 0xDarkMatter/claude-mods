@@ -24,6 +24,7 @@ One line per doc: what it is and when you'd read it.
 | [WORKFLOWS.md](WORKFLOWS.md) | Explore-plan-code-commit, TDD and the other day-to-day loops |
 | [SESSION-CONTINUITY.md](SESSION-CONTINUITY.md) | Working on `/save` and `/sync`, or the session cache format |
 | [AUTO-MODE-CLASSIFIER.md](AUTO-MODE-CLASSIFIER.md) | A loop or headless run is blocked or allowed by auto mode and you need to know why |
+| [PACKS.md](PACKS.md) | Enabling one domain of skills per folder or role: the `cm-*` rack packs, why each skill is where it is, and each pack's listing cost |
 | [PLAN.md](PLAN.md) | What ships next; shipped history lives in `CHANGELOG.md` |
 
 ## Subfolders

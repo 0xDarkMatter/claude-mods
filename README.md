@@ -127,6 +127,16 @@ low	multiple-cmd	Dockerfile:25	2 CMD instructions in this stage; only this last 
 
 This installs globally (available in all projects). Toggle on/off with `/plugin` menu.
 
+### Packs: one domain at a time
+
+The same marketplace also publishes the skills as smaller plugins, `cm-core`, `cm-python`, `cm-frontend`, `cm-devops` and so on, so a project or role can load only what it uses. Install the ones you want instead of the full plugin, then switch them per folder in that folder's `.claude/settings.json`:
+
+```json
+{ "enabledPlugins": { "cm-core@claude-mods": true, "cm-python@claude-mods": true } }
+```
+
+Packs carry skills only: hooks, commands, agents and output styles come with the full plugin or the script install. Don't enable a pack alongside the full plugin or a script install of the same skills, or each skill is listed twice. [docs/PACKS.md](docs/PACKS.md) lists every pack, its skills and its context cost.
+
 <details>
 <summary><b>Script install, and the optional CLI toolkit</b></summary>
 
@@ -662,7 +672,7 @@ just check        # frontmatter, Agent Skills spec, doc drift, public-repo check
 just check-fast   # the same without the behavioural suites
 ```
 
-Each gate is also a plain script, so nothing needs `just`: `bash tests/validate.sh` (frontmatter and naming), `bash tests/spec.sh` (the Agent Skills spec's own validator), `bash tests/doc-drift.sh` (counts and links in the docs match the files on disk), `bash tests/agnostic.sh` (no personal paths in a public repo), `bash tests/hooks.sh` (hook contracts), `bash tests/run-skill-tests.sh` (every `skills/*/tests/run.sh`). On Windows, `powershell tests/validate.ps1` covers frontmatter. The plugin manifests are checked with Claude Code's own `claude plugin validate` via `tests/plugin-validate.sh`.
+Each gate is also a plain script, so nothing needs `just`: `bash tests/validate.sh` (frontmatter and naming), `bash tests/spec.sh` (the Agent Skills spec's own validator), `bash tests/doc-drift.sh` (counts and links in the docs match the files on disk), `bash tests/packs.sh` (every skill is in exactly one pack), `bash tests/agnostic.sh` (no personal paths in a public repo), `bash tests/hooks.sh` (hook contracts), `bash tests/run-skill-tests.sh` (every `skills/*/tests/run.sh`). On Windows, `powershell tests/validate.ps1` covers frontmatter. The plugin manifests are checked with Claude Code's own `claude plugin validate` via `tests/plugin-validate.sh`.
 
 ## Updating
 
