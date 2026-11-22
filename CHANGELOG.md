@@ -8,16 +8,17 @@ feature releases live in the README "Recent Updates" section.
 
 ### Added
 
-- **Rack packs: the skills as 17 plugins you can switch on one domain at a time.** The
+- **Rack packs: the skills as 16 plugins you can switch on one domain at a time.** The
   marketplace now lists `cm-core`, `cm-fleet`, `cm-agent-dev`, `cm-shell`, `cm-project`,
-  `cm-quality`, `cm-security`, `cm-python`, `cm-frontend`, `cm-php`, `cm-backend`, `cm-data`,
-  `cm-devops`, `cm-systems`, `cm-design`, `cm-graphics` and `cm-media` beside the whole-repo
-  plugin, so a folder's settings can enable `"cm-python@claude-mods": true` and nothing else.
+  `cm-quality`, `cm-python`, `cm-frontend`, `cm-php`, `cm-backend`, `cm-data`, `cm-devops`,
+  `cm-systems`, `cm-design`, `cm-graphics` and `cm-media` beside the whole-repo plugin, so a
+  folder's settings can enable `"cm-python@claude-mods": true` and nothing else.
   Every skill is in exactly one pack, and no skill folder moved: each pack is a marketplace
-  entry with `source: "./skills"` and an explicit `skills` list. Packs carry skills only;
-  hooks, commands, agents and output styles stay with the whole-repo plugin and the script
-  install, both of which are unchanged. `docs/PACKS.md` has the membership, the reasoning and
-  each pack's listing cost. New gate `tests/packs.sh` (in `just check` and CI) checks coverage,
+  entry with `source: "./skills"` and an explicit `skills` list. `cm-core` is the base every
+  loadout carries, and includes `security-ops` and `loop-ops`. Packs carry skills only;
+  hooks, commands, agents and output styles still need the script install, which is
+  unchanged, as is the whole-repo plugin. `docs/PACKS.md` has the membership, the reasoning
+  and each pack's listing cost. New gate `tests/packs.sh` (in `just check` and CI) checks coverage,
   that pack paths exist (which `claude plugin validate` does not), size limits and that the
   doc's table matches the manifest; `tests/install-copy.sh` pins that both installers still
   copy `skills/` unchanged. Not yet verified: a pack installed from the marketplace in a live

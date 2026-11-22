@@ -13,7 +13,7 @@
     },
     {
       "name": "cm-core",
-      "description": "Always-on base: the skills the rules, hooks and commands call by name - git and GitHub flow, push preflight, review, dependency and prompt-injection defense, repo audit, Claude Code internals, tool routing, inter-session mail",
+      "description": "Always-on base: the skills the rules, hooks and commands call by name - git and GitHub flow, push preflight, review, dependency and prompt-injection defense, security audit, loop governance, repo audit, Claude Code internals, tool routing, inter-session mail",
       "source": "./skills",
       "strict": false,
       "skills": [
@@ -24,6 +24,8 @@
         "./review",
         "./supply-chain-defense",
         "./prompt-injection-defense",
+        "./security-ops",
+        "./loop-ops",
         "./repo-doctor",
         "./claude-code-ops",
         "./pigeon"
@@ -31,14 +33,13 @@
     },
     {
       "name": "cm-fleet",
-      "description": "Parallel and recurring agent work: worker fan-out, test-gated landing, scheduled loops, improvement loops, cloud sandboxes",
+      "description": "Parallel agent work: worker fan-out, test-gated landing, improvement loops, cloud sandboxes",
       "source": "./skills",
       "strict": false,
       "skills": [
         "./parallel-ops",
         "./fleet-ops",
         "./fleet-worker",
-        "./loop-ops",
         "./iterate",
         "./spawn",
         "./sandbox-ops"
@@ -109,17 +110,6 @@
       ]
     },
     {
-      "name": "cm-security",
-      "description": "Application and machine security: OWASP review, authentication and authorization, CA trust checks",
-      "source": "./skills",
-      "strict": false,
-      "skills": [
-        "./security-ops",
-        "./auth-ops",
-        "./ca-trust-ops"
-      ]
-    },
-    {
       "name": "cm-python",
       "description": "Python: environments, typing, async, pytest, FastAPI, databases, observability, CLIs, PyPI publishing, Django Unfold admin",
       "source": "./skills",
@@ -171,12 +161,13 @@
     },
     {
       "name": "cm-backend",
-      "description": "Services and command-line tools: API design, REST, Hono, Go, Rust, Bash, CLI patterns",
+      "description": "Services and command-line tools: API design, REST, authentication and authorization, Hono, Go, Rust, Bash, CLI patterns",
       "source": "./skills",
       "strict": false,
       "skills": [
         "./api-design-ops",
         "./rest-ops",
+        "./auth-ops",
         "./hono-ops",
         "./go-ops",
         "./rust-ops",
@@ -217,14 +208,15 @@
     },
     {
       "name": "cm-systems",
-      "description": "Workstation and network diagnosis: Windows, macOS, DNS and routing, Asus routers",
+      "description": "Workstation and network diagnosis: Windows, macOS, DNS and routing, Asus routers, CA trust checks",
       "source": "./skills",
       "strict": false,
       "skills": [
         "./windows-ops",
         "./mac-ops",
         "./net-ops",
-        "./asus-router-ops"
+        "./asus-router-ops",
+        "./ca-trust-ops"
       ]
     },
     {

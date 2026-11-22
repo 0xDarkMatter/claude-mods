@@ -40,9 +40,13 @@ Why this shape, from the official docs (read 2026-11-21):
 
 Consequences worth knowing:
 
-- **A pack carries skills only.** Hooks, commands (`/git-ops`, `/conduct`, `/save`,
-  `/sync`), agents, output styles and rules ship with the whole-repo plugin or the copy
-  install. Claude Code does not load a plugin's `rules/` or `CLAUDE.md` at all.
+- **A pack carries skills only.** Hooks (the security set included), commands
+  (`/git-ops`, `/conduct`, `/save`, `/sync`), agents, output styles and rules are not in
+  any pack: a machine that has only packs has none of them, and still needs the copy
+  install for them. Claude Code does not load a plugin's `rules/` or `CLAUDE.md` at all,
+  so rules come from the copy install alone. The installers have no skills-free mode
+  yet: they copy every skill as well, which doubles the skills of any pack that is also
+  on (see "Do not combine install styles" below).
 - **Pack skills are namespaced**: `cm-python:python-env`. A bare name (`python-env`)
   still resolves to the pack's skill when no personal skill has that name (measured on
   Claude Code 2.1.303), which is why skills the rules call by bare name can live in
@@ -56,8 +60,12 @@ Consequences worth knowing:
   declare no dependencies and a loadout lists every pack it wants. The gate keeps each
   skill's `metadata.depends-on` inside its own pack or `cm-core`.
 - **Do not combine install styles for the same skill.** With the whole-repo plugin and a
-  pack both enabled, or a copy install plus a pack, the skill is listed twice and costs
-  twice.
+  pack both enabled, every skill of that pack is listed twice, once as
+  `claude-mods:<skill>` and once as `cm-<pack>:<skill>`, and its description is paid for
+  twice. The same holds for a copy install plus a pack
+  (the personal `<skill>` beside `cm-<pack>:<skill>`), where a bare name resolves to the
+  personal copy. This follows from plugin namespacing in the docs; it has not been
+  measured in a live session.
 - **Packs set no `version`.** The whole-repo plugin pins one in `plugin.json`; packs
   leave it out, so Claude Code computes one per commit.
 
@@ -81,6 +89,8 @@ Membership follows evidence, in this order:
    | `review` | `commands/conduct.md`, `agents/test-review-agent.md` |
    | `supply-chain-defense` | `rules/supply-chain.md`, `hooks/pre-install-scan.sh`, `hooks/manifest-dep-scan.sh`, `hooks/config-change-guard.sh` |
    | `prompt-injection-defense` | `rules/prompt-injection.md`, `hooks/session-start-unicode-scan.sh`, `hooks/pre-commit-unicode-scan.sh` |
+   | `security-ops` | `rules/supply-chain.md` (the reactive audit beside `supply-chain-defense`) |
+   | `loop-ops` | `rules/loop-engineering.md` (the playbook every scheduled loop is sent to) |
    | `repo-doctor` | `rules/agentic-quality.md` |
    | `claude-code-ops` | Related skill of `tool-discovery`, `mcp-ops`, `fleet-ops`, `fleet-worker`; the reference for hooks and skills themselves |
    | `pigeon` | `hooks/check-mail.sh`, `commands/sync.md`, `rules/loop-engineering.md` |
@@ -89,10 +99,10 @@ Membership follows evidence, in this order:
    as the tie-breaker. Related skills are soft pointers and do cross packs.
 
 Size limits, enforced by the gate: 3 to 15 skills, and at most 6,000 listing characters
-a pack. The listing budget is 1% of the context window
-([skills docs](https://code.claude.com/docs/en/skills)), about 8,000 characters on a
-200k-token model, so no single pack can use more than three quarters of it. That figure
-is a judgment, not a documented limit.
+a pack. Claude Code drops descriptions once the listing passes a budget that scales at
+1% of the context window ([skills docs](https://code.claude.com/docs/en/skills)), and
+the cap keeps one pack from crowding out the rest. 6,000 is a judgment, not a
+documented limit. `cm-core` is the pack every loadout carries, and sits at 4,877.
 
 The prefix is `cm-` because Claude Code rejects third-party plugin names that start
 with `claude-`, so `claude-mods-python` is not available.
@@ -101,8 +111,9 @@ with `claude-`, so `claude-mods-python` is not available.
 
 | Skill | Placed in | The other reading |
 |---|---|---|
-| `auth-ops` | `cm-security` | `cm-backend` (it is used while building APIs); here it keeps `cm-security` at three skills |
-| `ca-trust-ops` | `cm-security` | `cm-systems` (it checks a machine) |
+| `auth-ops` | `cm-backend` (it is used while building APIs) | A security pack beside `security-ops` |
+| `ca-trust-ops` | `cm-systems` (it checks a machine) | A security pack beside `security-ops` |
+| `security-ops`, `loop-ops` | `cm-core` | A security pack and `cm-fleet`, as playbooks for one kind of work |
 | `package-manager-ops` | `cm-frontend` | `cm-php` (it covers Composer too); `ddev-ops` and `craftcms-ops` relate to it |
 | `payloadcms-ops` | `cm-frontend` | `cm-backend`; its related skills are TypeScript, React and Next.js |
 | `hono-ops` | `cm-backend` | `cm-devops` beside `cloudflare-ops` |
@@ -117,45 +128,48 @@ with `claude-`, so `claude-mods-python` is not available.
 | `log-ops`, `markitdown` | `cm-shell` | `cm-data` |
 | `summon`, `introspect` | `cm-agent-dev` | `cm-core`, if session recovery should be on everywhere |
 
-Not put in `cm-core`, though rules name them: `security-ops` (`rules/supply-chain.md`),
-`adr-ops` (`rules/agentic-quality.md`), `fleet-ops` and `loop-ops`
-(`rules/loop-engineering.md`, `rules/worktree-boundaries.md`). Each is named as the
-playbook to open for one kind of work, and that work has its own pack.
+There is no security pack. With `security-ops` in `cm-core`, `auth-ops` and
+`ca-trust-ops` alone would be a pack of two, under the minimum of three, so each went to
+its other home.
+
+Not put in `cm-core`, though rules name them: `adr-ops` (`rules/agentic-quality.md`) and
+`fleet-ops` (`rules/loop-engineering.md`, `rules/worktree-boundaries.md`). Each is named
+as the playbook to open for one kind of work, and that work has its own pack.
 
 ## Cost
 
 "Listing chars" is `description` + `when_to_use`, which Claude Code loads for every
-listed skill in every session. "Est. tokens" is chars / 4 plus 15 per skill for the
-entry itself, a figure inferred from one measurement (about 53 tokens per listed skill
-at 150-character descriptions, Claude Code 2.1.303). Treat it as a rough guide; `/doctor`
-has Claude Code's own number.
+listed skill in every session. The tables give characters only, because that is what
+the gate measures. They give no token figure: the characters-per-token rate of a skill
+listing has not been measured, and each entry also costs a little beyond its text (one
+reading on Claude Code 2.1.303: about 53 tokens per listed skill at 150-character
+descriptions). `/doctor` has Claude Code's own number for a real session.
 
 <!-- packs:begin (generated by tests/packs.sh --write) -->
 
-| Pack | Skills | Listing chars | Est. tokens | Loadout entry |
-|---|---|---|---|---|
-| [cm-core](#cm-core) | 10 | 3,668 | 1,067 | `"cm-core@claude-mods": true` |
-| [cm-fleet](#cm-fleet) | 7 | 2,774 | 799 | `"cm-fleet@claude-mods": true` |
-| [cm-agent-dev](#cm-agent-dev) | 8 | 2,875 | 839 | `"cm-agent-dev@claude-mods": true` |
-| [cm-shell](#cm-shell) | 8 | 1,640 | 530 | `"cm-shell@claude-mods": true` |
-| [cm-project](#cm-project) | 9 | 2,785 | 832 | `"cm-project@claude-mods": true` |
-| [cm-quality](#cm-quality) | 7 | 3,137 | 890 | `"cm-quality@claude-mods": true` |
-| [cm-security](#cm-security) | 3 | 2,036 | 554 | `"cm-security@claude-mods": true` |
-| [cm-python](#cm-python) | 10 | 1,956 | 639 | `"cm-python@claude-mods": true` |
-| [cm-frontend](#cm-frontend) | 12 | 5,121 | 1,461 | `"cm-frontend@claude-mods": true` |
-| [cm-php](#cm-php) | 4 | 1,722 | 491 | `"cm-php@claude-mods": true` |
-| [cm-backend](#cm-backend) | 7 | 2,418 | 710 | `"cm-backend@claude-mods": true` |
-| [cm-data](#cm-data) | 5 | 2,110 | 603 | `"cm-data@claude-mods": true` |
-| [cm-devops](#cm-devops) | 10 | 4,055 | 1,164 | `"cm-devops@claude-mods": true` |
-| [cm-systems](#cm-systems) | 4 | 2,135 | 594 | `"cm-systems@claude-mods": true` |
-| [cm-design](#cm-design) | 4 | 2,243 | 621 | `"cm-design@claude-mods": true` |
-| [cm-graphics](#cm-graphics) | 4 | 1,569 | 453 | `"cm-graphics@claude-mods": true` |
-| [cm-media](#cm-media) | 4 | 1,086 | 332 | `"cm-media@claude-mods": true` |
-| **All 17 packs** | **116** | **43,330** | **12,573** | |
+| Pack | Skills | Listing chars | Loadout entry |
+|---|---|---|---|
+| [cm-core](#cm-core) | 12 | 4,877 | `"cm-core@claude-mods": true` |
+| [cm-fleet](#cm-fleet) | 6 | 2,340 | `"cm-fleet@claude-mods": true` |
+| [cm-agent-dev](#cm-agent-dev) | 8 | 2,875 | `"cm-agent-dev@claude-mods": true` |
+| [cm-shell](#cm-shell) | 8 | 1,640 | `"cm-shell@claude-mods": true` |
+| [cm-project](#cm-project) | 9 | 2,785 | `"cm-project@claude-mods": true` |
+| [cm-quality](#cm-quality) | 7 | 3,137 | `"cm-quality@claude-mods": true` |
+| [cm-python](#cm-python) | 10 | 1,956 | `"cm-python@claude-mods": true` |
+| [cm-frontend](#cm-frontend) | 12 | 5,121 | `"cm-frontend@claude-mods": true` |
+| [cm-php](#cm-php) | 4 | 1,722 | `"cm-php@claude-mods": true` |
+| [cm-backend](#cm-backend) | 8 | 2,958 | `"cm-backend@claude-mods": true` |
+| [cm-data](#cm-data) | 5 | 2,110 | `"cm-data@claude-mods": true` |
+| [cm-devops](#cm-devops) | 10 | 4,055 | `"cm-devops@claude-mods": true` |
+| [cm-systems](#cm-systems) | 5 | 2,856 | `"cm-systems@claude-mods": true` |
+| [cm-design](#cm-design) | 4 | 2,243 | `"cm-design@claude-mods": true` |
+| [cm-graphics](#cm-graphics) | 4 | 1,569 | `"cm-graphics@claude-mods": true` |
+| [cm-media](#cm-media) | 4 | 1,086 | `"cm-media@claude-mods": true` |
+| **All 16 packs** | **116** | **43,330** | |
 
 ### cm-core
 
-Always-on base: the skills the rules, hooks and commands call by name - git and GitHub flow, push preflight, review, dependency and prompt-injection defense, repo audit, Claude Code internals, tool routing, inter-session mail
+Always-on base: the skills the rules, hooks and commands call by name - git and GitHub flow, push preflight, review, dependency and prompt-injection defense, security audit, loop governance, repo audit, Claude Code internals, tool routing, inter-session mail
 
 | Skill | Listing chars |
 |---|---|
@@ -166,20 +180,21 @@ Always-on base: the skills the rules, hooks and commands call by name - git and 
 | [review](../skills/review/) | 275 |
 | [supply-chain-defense](../skills/supply-chain-defense/) | 449 |
 | [prompt-injection-defense](../skills/prompt-injection-defense/) | 484 |
+| [security-ops](../skills/security-ops/) | 775 |
+| [loop-ops](../skills/loop-ops/) | 434 |
 | [repo-doctor](../skills/repo-doctor/) | 399 |
 | [claude-code-ops](../skills/claude-code-ops/) | 481 |
 | [pigeon](../skills/pigeon/) | 225 |
 
 ### cm-fleet
 
-Parallel and recurring agent work: worker fan-out, test-gated landing, scheduled loops, improvement loops, cloud sandboxes
+Parallel agent work: worker fan-out, test-gated landing, improvement loops, cloud sandboxes
 
 | Skill | Listing chars |
 |---|---|
 | [parallel-ops](../skills/parallel-ops/) | 543 |
 | [fleet-ops](../skills/fleet-ops/) | 414 |
 | [fleet-worker](../skills/fleet-worker/) | 316 |
-| [loop-ops](../skills/loop-ops/) | 434 |
 | [iterate](../skills/iterate/) | 269 |
 | [spawn](../skills/spawn/) | 262 |
 | [sandbox-ops](../skills/sandbox-ops/) | 536 |
@@ -244,16 +259,6 @@ Testing, debugging and change safety: test engineering, Playwright, Cypress, deb
 | [refactor-ops](../skills/refactor-ops/) | 347 |
 | [migrate-ops](../skills/migrate-ops/) | 454 |
 
-### cm-security
-
-Application and machine security: OWASP review, authentication and authorization, CA trust checks
-
-| Skill | Listing chars |
-|---|---|
-| [security-ops](../skills/security-ops/) | 775 |
-| [auth-ops](../skills/auth-ops/) | 540 |
-| [ca-trust-ops](../skills/ca-trust-ops/) | 721 |
-
 ### cm-python
 
 Python: environments, typing, async, pytest, FastAPI, databases, observability, CLIs, PyPI publishing, Django Unfold admin
@@ -303,12 +308,13 @@ PHP sites: Craft CMS, Laravel, DDEV local environments, Mix-to-Vite and Vue 2-to
 
 ### cm-backend
 
-Services and command-line tools: API design, REST, Hono, Go, Rust, Bash, CLI patterns
+Services and command-line tools: API design, REST, authentication and authorization, Hono, Go, Rust, Bash, CLI patterns
 
 | Skill | Listing chars |
 |---|---|
 | [api-design-ops](../skills/api-design-ops/) | 528 |
 | [rest-ops](../skills/rest-ops/) | 220 |
+| [auth-ops](../skills/auth-ops/) | 540 |
 | [hono-ops](../skills/hono-ops/) | 238 |
 | [go-ops](../skills/go-ops/) | 344 |
 | [rust-ops](../skills/rust-ops/) | 314 |
@@ -346,7 +352,7 @@ Infrastructure and delivery: Docker, Kubernetes, Terraform, CI/CD, nginx, monito
 
 ### cm-systems
 
-Workstation and network diagnosis: Windows, macOS, DNS and routing, Asus routers
+Workstation and network diagnosis: Windows, macOS, DNS and routing, Asus routers, CA trust checks
 
 | Skill | Listing chars |
 |---|---|
@@ -354,6 +360,7 @@ Workstation and network diagnosis: Windows, macOS, DNS and routing, Asus routers
 | [mac-ops](../skills/mac-ops/) | 275 |
 | [net-ops](../skills/net-ops/) | 691 |
 | [asus-router-ops](../skills/asus-router-ops/) | 288 |
+| [ca-trust-ops](../skills/ca-trust-ops/) | 721 |
 
 ### cm-design
 
