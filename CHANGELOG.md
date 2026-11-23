@@ -216,6 +216,12 @@ feature releases live in the README "Recent Updates" section.
 
 ### Changed
 
+- **`fleet-worker` defaults to `glm-5.4`** (was `glm-5.3`), the model z.ai rolled out to Coding
+  Plan users on 23 Nov 2026. It was live-verified with a real worker turn before z.ai's docs
+  listed it, and the endpoint answers an unknown id with `400 [1211] Unknown Model`, so the
+  turn did reach 5.4. Its `FLEET_WORKER_EFFORT` levels are not re-checked yet. Pin
+  `FLEET_WORKER_MODEL=glm-5.3` to keep the old model.
+
 - **`threejs-ops` gains a high-fidelity games half (sections 9 and 10).** Eight new references,
   each distilled from a teardown of a real build. Four come from a single-file FPS made wholly in
   code on plain `WebGLRenderer`, with no downloaded assets: `render-pipeline` (an HDR chain without

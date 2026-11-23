@@ -18,7 +18,7 @@
 # Claude Code 2.1.280 prints `[claude-code:unrecognized_model]` on stderr for ANY
 # id outside its catalog, either casing - that line is a notice, not a failure.
 FW_DEFAULT_BASE_URL="https://api.z.ai/api/anthropic"
-FW_DEFAULT_MODEL="glm-5.3"
+FW_DEFAULT_MODEL="glm-5.4"
 FW_DEFAULT_SMALL_MODEL="glm-4.5-air"
 
 # fw_resolve_key - print the API key on stdout (no newline); return 1 if none.

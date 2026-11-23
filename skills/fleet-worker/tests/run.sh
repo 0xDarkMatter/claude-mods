@@ -111,7 +111,7 @@ case "$out" in *SEKRET-AAA*) no "worker leaked key to its own output";; *) ok "w
 P="$(cat "$PROBE")"
 eh "isolated CLAUDE_CONFIG_DIR set" "CONFIG=$CFG" "$P"
 eh "z.ai base url set"              "BASE=https://api.z.ai/api/anthropic" "$P"
-eh "sonnet maps to glm-5.3"         "SONNET=glm-5.3" "$P"
+eh "sonnet maps to glm-5.4"         "SONNET=glm-5.4" "$P"
 eh "haiku maps to glm-4.5-air"      "HAIKU=glm-4.5-air" "$P"
 eh "key reached claude via env"     "TOKEN=SEKRET-AAA" "$P"
 eh "bakes flags + forwards args"    "ARGS=-p --model sonnet --permission-mode bypassPermissions --output-format json do a thing" "$P"
