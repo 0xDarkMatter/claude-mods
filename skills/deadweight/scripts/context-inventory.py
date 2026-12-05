@@ -68,7 +68,7 @@ skills, not to `shipped` ones: a shipped skill is priced for whoever installs it
 Examples:
   context-inventory.py --repo . --user-dir ~/.claude --context-window 200000
   context-inventory.py --repo . --user-dir ~/.claude --json | jq '.data.totals'
-  context-inventory.py --repo . --dead-refs --sibling-repo Mirror=../mirror
+  context-inventory.py --repo . --dead-refs --sibling-repo Importer=../importer
   context-inventory.py --repo . --budget 24000            # CI ratchet, exit 10 over
   context-inventory.py --repo . --dead-refs               # exit 10 when any are dead
 """

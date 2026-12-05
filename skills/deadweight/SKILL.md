@@ -136,7 +136,7 @@ from another, name the sibling so paths that moved there are checked there:
 
 ```bash
 python "<skill-dir>/scripts/context-inventory.py" --repo . --dead-refs
-python "<skill-dir>/scripts/context-inventory.py" --repo . --dead-refs --sibling-repo Mirror=../mirror
+python "<skill-dir>/scripts/context-inventory.py" --repo . --dead-refs --sibling-repo Importer=../importer
 ```
 
 Then let the script do the arithmetic and catch what you skipped:
