@@ -10,21 +10,28 @@ feature releases live in the README "Recent Updates" section.
 
 - **`deadweight` skill: find the dead weight in what an agent loads, then prove what can
   go.** `context-inventory.py` sorts every instruction file by scope and load class
-  (always, listing, trigger, opened, shadowed), ratchets the always-loaded bytes against a
-  budget and finds dead path references. `ledger.py` checks a claim-by-claim ledger
-  (stale, restated, enforceable, safety and so on) and reports lines no claim covers.
+  (always, listing, trigger, opened, shadowed), including auto memory, the active output
+  style and the settings that change the skill listing's budget; it ratchets the
+  always-loaded bytes against a budget and finds dead path references, in backticked
+  commands too. `ledger.py` checks a claim-by-claim ledger (stale, restated, enforceable,
+  misplaced, safety and so on), counts each line once however many claims share it, and
+  reports lines no claim covers.
   `eval-plan.py` sizes an ablation eval before anyone pays for it: run count, cost ceiling
   and the smallest pass-rate difference the design can detect. The eval itself is
   pre-registered, isolated per condition and decided by a three-outcome rule (keep, cut,
   undecided), so absence of evidence never deletes text.
-- **`fineprint` skill: the rules a codebase relies on but never states.** Collects
-  implicit invariants, ranks them, picks the cheapest sufficient check and records how
+- **`fineprint` skill: the rules a codebase relies on but never states.**
+  `candidates.py` counts the places code assumes without enforcing (trust-me operators,
+  swallowed failures, obligation words in comments), so a large result is narrowed by
+  risk before anyone reads it. The skill then
+  ranks the implicit invariants, picks the cheapest sufficient check and records how
   strongly each was checked with one of six labels, so a sampled rule is never reported
   as proven. Rules that hold are locked in as types, constraints, tests or assertions.
 - **`statecraft` skill: hidden state machines, checked across every ordering.** Write a
   small model of the flags, statuses and retries, and `explore.py` walks every reachable
   state: exit 0 holds, 10 counterexample with the shortest trace, 11 when a bound stopped
-  the search, which is never reported as holding. `--mermaid` draws the explored graph.
+  the search, which is never reported as holding. `--mermaid=trace` draws the
+  counterexample path, and timers that can expire mid-operation are modelled behind a flag.
 - **`hindsight` skill: past bug fixes become property tests, proved against history.**
   `fix-commits.py` lists candidate fixes from one `git log` pass. `verify-history.py`
   takes a fix out by reverting it on today's code (falling back to its parent commit) and
