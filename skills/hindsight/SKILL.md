@@ -34,9 +34,19 @@ tests, and proves each test would have caught its bug.
    go-ahead. Tests and the skill's own working files are the exception.
 7. **Say what was left out**: what a model omits, how far back the history goes, which
    candidates were skipped and why.
-8. **"Would have caught it" is a measured claim.** Say it only for a property that
+8. **A failing check counts only when it fails for the right reason.** Confirm the change
+   that should break it landed (`git diff --stat` names the file: an edit can exit 0 and
+   change nothing), that the failure is the rule's own assertion and not a crash in setup,
+   and that undoing the change restores green. A test marked as an expected failure
+   (`it.fails`, `xfail`) passes on any throw, so pair it with a plain test that pins its
+   preconditions.
+9. **"Would have caught it" is a measured claim.** Say it only for a property that
    `verify-history.py` showed failing without the fix and passing with it. Otherwise label
    the property `not verified against history`, with the reason.
+
+Results use the labels [fineprint](../fineprint/SKILL.md) defines. A property that passes
+is `sampled` (with the case count and the seed), never `proven`; a failing one is a
+`counterexample`. "Verified against history" is a second, separate fact about the test.
 
 ## Procedure
 
@@ -48,15 +58,18 @@ tests, and proves each test would have caught its bug.
 
    Read each candidate's diff. Record fix commit, root cause and code touched in
    `.hindsight/ledger.csv`. Cap the work: take the top candidates by blast radius, not
-   every fix ever made.
+   every fix ever made, and record the cut ("14 of 31 candidates under `src/billing`
+   since January"). **Finish the ranked ledger before writing the first property**, then
+   work from the top.
 2. **Generalise.** State the rule that was broken, not the input. "Crashed on an empty
    cart" becomes "the total is defined for every cart, including an empty one". Group
    fixes that share a rule. Skip fixes with no rule behind them (typos, config values,
    copy) and record them as skipped with the reason. Mark each rule `stated` or `inferred`
    and confirm the inferred ones (hard rule 2).
 3. **Write the property** with the property-testing library the repo already has; if it
-   has none, name the usual one and ask before adding it. The generator must be able to
-   reach the class of input that broke. Libraries and generator advice:
+   has none, name the usual one and ask before adding it, or write a seeded random loop
+   in the repo's test runner and record the seed. The generator must be able to reach the
+   class of input that broke. Libraries and generator advice:
    [references/history-properties.md](references/history-properties.md).
 4. **Prove it against history.**
 
@@ -69,14 +82,19 @@ tests, and proves each test would have caught its bug.
 
    The script takes the fix out by reverting it on the current code, so the test runs
    against today's dependencies; it falls back to the fix's parent commit when the revert
-   conflicts, and then needs `--expect`, because an old tree fails for many reasons. `--carry` keeps a path at today's content while the fix is out: always pass
+   conflicts, and then needs `--expect`, because an old tree fails for many reasons.
+   `--expect` is hard rule 8 applied to history: it is how the script tells "failed
+   because the fix is gone" from "failed because an import broke", so pass it whenever
+   the failure text can be predicted. The script runs the test both ways, with the fix
+   out and with it back in. `--carry` keeps a path at today's content while the fix is out: always pass
    the test file, because a fix commit that shipped its own test takes that test out with
    it. Use `--in-place` when the tests need installed dependencies a scratch checkout
    would lack. On exit 10, strengthen the property or its generator and rerun. On exit 12,
-   hard rule 8 applies.
+   hard rule 9 applies.
 5. **Run at head.** A counterexample on current code is a live bug: report the shrunk
-   case, keep the property as an expected failure that references the report, and do not
-   fix the bug without a go-ahead.
+   case, keep the property as an expected failure that references the report, pair it
+   with a plain test that pins its preconditions (hard rule 8), and do not fix the bug
+   without a go-ahead.
 
 ## Lock in
 
@@ -90,7 +108,8 @@ actors goes to [statecraft](../statecraft/SKILL.md).
 
 ## Report
 
-- Fixes mined and the range covered; fixes skipped and why.
+- Fixes mined and the range covered; where the list was cut; fixes skipped and why.
+- Each property's label (`sampled`, with cases and seed, or `counterexample`).
 - Properties verified against history, with the method used (revert or parent commit).
 - Properties not verified, and why.
 - Live counterexamples at head, with the shrunk case.

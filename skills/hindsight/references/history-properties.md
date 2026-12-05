@@ -98,6 +98,13 @@ adding one, and check its current release and maintenance before recommending it
 A new dependency is a supply-chain decision as well as a testing one: it goes through the
 repo's usual checks before it is installed.
 
+**Without a library.** A loop in the repo's own test runner, fed by a small seeded
+generator (the language's seedable PRNG, or a few lines of xorshift), is an acceptable
+stand-in. It earns the same `sampled` label, on the same terms: record the seed and the
+case count, print the seed when a case fails, and check that the generator reaches the
+bug's input class. It does not shrink, so reduce a failing case by hand. Split a long run
+across several test cases, so that a runner crash loses one slice and not the result.
+
 ## Proving it against history
 
 ```bash
@@ -124,6 +131,12 @@ Three things to know:
   restores it afterwards.
 - Always pass `--expect` when the test runner's failure output can be predicted. Without
   it, any non-zero exit counts as "failed without the fix", including a typo in the test.
+  This is the same rule as everywhere else in the skill (SKILL.md, hard rule 8): a
+  failure counts only when it is the rule's own. The script runs the test with the fix
+  out and again with it back in; you supply what the right failure says.
+- A property kept as an expected failure (`xfail`, `it.fails`) because it found a live
+  bug passes on any failure at all. Put a plain passing test beside it that builds the
+  same inputs and asserts the preconditions, so a broken fixture cannot pose as the bug.
 
 ## In CI
 
