@@ -21,6 +21,7 @@ feature releases live in the README "Recent Updates" section.
   and the smallest pass-rate difference the design can detect. The eval itself is
   pre-registered, isolated per condition and decided by a three-outcome rule (keep, cut,
   undecided), so absence of evidence never deletes text.
+
 - **`fineprint` skill: the rules a codebase relies on but never states.**
   `candidates.py` counts the places code assumes without enforcing (trust-me operators,
   swallowed failures, obligation words in comments), so a large result is narrowed by
@@ -28,21 +29,25 @@ feature releases live in the README "Recent Updates" section.
   ranks the implicit invariants, picks the cheapest sufficient check and records how
   strongly each was checked with one of six labels, so a sampled rule is never reported
   as proven. Rules that hold are locked in as types, constraints, tests or assertions.
+
 - **`statecraft` skill: hidden state machines, checked across every ordering.** Write a
   small model of the flags, statuses and retries, and `explore.py` walks every reachable
   state: exit 0 holds, 10 counterexample with the shortest trace, 11 when a bound stopped
   the search, which is never reported as holding. `--mermaid=trace` draws the
   counterexample path, and timers that can expire mid-operation are modelled behind a flag.
+
 - **`hindsight` skill: past bug fixes become property tests, proved against history.**
   `fix-commits.py` lists candidate fixes from one `git log` pass. `verify-history.py`
   takes a fix out by reverting it on today's code (falling back to its parent commit) and
   shows the new test fails without the fix and passes with it; "too weak" and "failed for
   another reason" are their own exit codes.
+
 - **`moonshot` skill: targets set absurdly high on purpose.** The campaign above
   `iterate` for 100x-faster or half-the-code goals: an oracle proved able to fail,
   approaches ordered by ceiling, a plateau rule on a log scale for ratio targets, a
   counter-metric so the target is not met by cheating, and pauses where a strategy trades
   away something the user has not agreed to give up. Presets `warp` and `halve`.
+
 - **Rack packs: the skills as 16 plugins you can switch on one domain at a time.** The
   marketplace now lists `cm-core`, `cm-fleet`, `cm-agent-dev`, `cm-shell`, `cm-project`,
   `cm-quality`, `cm-python`, `cm-frontend`, `cm-php`, `cm-backend`, `cm-data`, `cm-devops`,
