@@ -20,10 +20,21 @@ on its own. A table row is usually one claim. A paragraph with a rule and its re
 the rule and a `RATIONALE`. Headings, separators and blank lines are not claims.
 
 Give each claim the smallest line range that contains it. Ranges may overlap when one
-sentence carries two claims. `ledger.py summary` reports content lines no range covers, so
-a skipped paragraph shows up as a number, not as silence.
+sentence or table row carries two claims. `ledger.py summary` reports content lines no
+range covers, so a skipped paragraph shows up as a number, not as silence. It also flags
+a claim over 25 lines as `#wide`: a single range across a long section satisfies coverage
+while hiding every claim inside it, so split it.
+
+Because ranges overlap, `summary` counts bytes per line, not per claim, and calls a line
+removable only when every claim on it is. A deletable sentence that shares its line with
+a `POINTER` cannot be deleted by cutting the line: rewrite the line in `prune`.
 
 Ids are stable strings (`A-014`, not row numbers): commits in `enforce` cite them.
+
+The optional `hits` column holds how often an `ENFORCEABLE` rule is broken in practice.
+Count where you can: review comments that cite the rule, commits that fix a breach of it,
+or past session transcripts ([introspect](../../introspect/SKILL.md) mines those). Where
+you cannot count, write an estimate and say "guess" in `evidence`.
 
 ## Tie-breaks
 
@@ -34,15 +45,28 @@ A claim often fits two classes. Take the first that applies:
    enforceable; the action is then "keep, and enforce".
 2. **`STALE`** if the repo contradicts it. Stale beats everything below, because a stale
    pointer is worse than no pointer.
-3. **`DUPLICATE`** if another id says the same thing. Keep the copy in the file that loads
-   earliest and most often.
-4. **`RESTATES`** if the agent would learn it from what it must read anyway to do the
+3. **`MISPLACED`** if it is accurate but describes another repository: its gates, its
+   files, its deploy. Common after a repo is split in two. It is not `STALE` (nothing
+   contradicts it) and deleting it loses a true fact, so the action is to move it.
+4. **`DUPLICATE`** if another id says the same thing, or a doc the ledger does not cover
+   does (an API reference the entry doc repeats). Keep the copy in the file that loads
+   earliest and most often; when the other copy is a reference doc, keep that one and
+   leave a one-line pointer.
+5. **`RESTATES`** if the agent would learn it from what it must read anyway to do the
    task: a manifest's script names, a type signature, the directory layout.
-5. **`ENFORCEABLE`** if a mechanism on the ladder below can check it at reasonable cost.
-6. **`POINTER`** if it is a fact that saves a search: which command runs the tests, where
+6. **`ENFORCEABLE`** if a mechanism on the ladder below can check it at reasonable cost.
+   A rule a test or lint already pins is `ENFORCEABLE` with the action `prose removable`,
+   not `RESTATES`: name the check in `evidence`, and still see it fail once (enforce,
+   step 3) before the prose goes.
+7. **`POINTER`** if it is a fact that saves a search: which command runs the tests, where
    generated code lives, which service owns what.
-7. **`RATIONALE`** if it explains instead of instructs.
-8. **`JUDGMENT`** for what is left: a real call no check can make.
+8. **`RATIONALE`** if it explains instead of instructs.
+9. **`JUDGMENT`** for what is left: a real call no check can make.
+
+**Duplicates across scopes are reported, never deleted from the shared file.** A project
+rule that also sits in one person's user-level rules or auto memory costs that person
+twice, and costs their teammates once. Keep the project copy, note the overlap in
+`evidence`, and list it in the report so the person can trim their own copy.
 
 `RESTATES` is the class most often over-applied. "The code says so" only counts when the
 agent would read that code during the task the claim is about. A convention visible in two
@@ -55,16 +79,21 @@ open does not, and is a `POINTER`.
 |---|---|
 | `STALE` | What you checked and what you found: "path absent: `scripts/build.sh`", "`npm run lint` is not in package.json" |
 | `RESTATES` | The file and symbol that says it |
-| `DUPLICATE` | The id it duplicates |
-| `ENFORCEABLE` | The mechanism, and the count of current violations |
+| `DUPLICATE` | The id it duplicates, or the path of the doc that holds the other copy (`docs/api.md:40`) |
+| `MISPLACED` | The repository it belongs to, and what shows that (the file or gate lives there) |
+| `ENFORCEABLE` | The mechanism (or the existing check), and the count of current violations |
 | `SAFETY` | The failure it prevents, in a few words |
 | `POINTER`, `RATIONALE`, `JUDGMENT` | Optional; a note on why it is not a higher class helps the reviewer |
 
-`ledger.py check` rejects the first four without evidence. It cannot tell whether the
+`ledger.py check` rejects the first five without evidence. It cannot tell whether the
 evidence is true: a reviewer samples the `STALE` and `RESTATES` rows before `prune` runs.
 
 Dead-reference hits from `context-inventory.py --dead-refs` are candidates, not verdicts.
-A path can be absent because it is created at runtime, gitignored, or abbreviated in prose.
+A path can be absent because it is created at runtime, gitignored, abbreviated in prose,
+or because it lives in a sibling repository. The scan reads paths inside backticked
+commands and fenced code as well as bare ones; pass `--sibling-repo NAME=PATH` and a
+missing path on a line that names NAME is looked up there. Found there, it is a
+`MISPLACED` candidate, not a `STALE` one.
 
 ## The enforcement ladder
 
@@ -118,6 +147,8 @@ What is wrong, where, why the rule exists, how to fix it. A message that says on
 | "We chose SQLite because the dataset fits in memory." | `RATIONALE` | Belongs in a decision record |
 | "Prefer extending an existing module over adding a new one." | `JUDGMENT` | No check can make this call |
 | "Commit messages follow Conventional Commits." (also in a rules file) | `DUPLICATE` | Keep the copy that loads first; a commit-msg hook can enforce it too |
+| "The importer's schema gate runs before every release." (the importer moved to its own repo) | `MISPLACED` | True, and no longer about this repo; move it there |
+| "Always bind the fetch function to the global object." (a test already fails without it) | `ENFORCEABLE`, prose removable | The test is the rule; see it fail once, then cut the prose |
 
 ## Listing and triggered text
 

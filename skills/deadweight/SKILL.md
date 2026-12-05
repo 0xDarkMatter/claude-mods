@@ -15,7 +15,8 @@ Every always-loaded instruction costs context on every task. Each one should eit
 enforced by a machine, so the agent hears about it only when it breaks the rule, or show
 that it changes outcomes. This skill audits a repo's instruction text in eight phases that
 each end in a file under `.deadweight/`, so no phase relies on an earlier session's
-memory.
+memory. On one trial repo with a 64 KB entry doc, about a fifth of its bytes could go
+without any eval.
 
 ## Hard rules
 
@@ -59,18 +60,23 @@ headless isolation is the pattern [fleet-worker](../fleet-worker/SKILL.md) docum
 
 Read-only. Three steps.
 
-1. **Green start.** Find the repo's check command and record its result. A green CI run on
-   the current commit counts, and is better than a local run when the gate is slow. In a
-   repo you do not trust, do not run its tooling at all: record "not run" and why. If the
-   gate is red, stop: later failures cannot be attributed.
+1. **Green start.** Run the repo's full CI sequence, every step CI runs and not only the
+   first command, and record each result. A green CI run on the current commit counts,
+   and is better than a local run when the gate is slow. Record which steps you ran: a
+   step you skipped is a step later failures cannot be attributed to. In a repo you do
+   not trust, do not run its tooling at all: record "not run" and why. If the gate is
+   red, stop.
 2. **Inventory.** Run the script; it lists every instruction source, when it loads, bytes
    and approximate tokens. Include the user-level directory, because that text loads in
-   sessions here too:
+   sessions here too, and name the model's context window:
 
    ```bash
-   python "<skill-dir>/scripts/context-inventory.py" --repo . --user-dir ~/.claude
-   python "<skill-dir>/scripts/context-inventory.py" --repo . --json | jq '.data.totals'
+   python "<skill-dir>/scripts/context-inventory.py" --repo . --user-dir ~/.claude --context-window 200000
+   python "<skill-dir>/scripts/context-inventory.py" --repo . --user-dir ~/.claude --json | jq '.data.totals'
    ```
+
+   With the user directory it also reads the project's auto memory, the active output
+   style, and the settings that change the skill listing's cost.
 
    Load classes are `always`, `listing`, `trigger`, `opened`, `shadowed` and `other-tool`;
    scopes are `project`, `shipped` (a plugin or skills repo's own surface, paid for by
@@ -87,17 +93,29 @@ descriptions, plugin state).
 
 ## Phase: ledger
 
-Read-only. Break each in-scope file into claims: one rule, fact or instruction each. Scope
-is the `always` text first, then `listing`, then `trigger`; leave `opened` files for a
-later pass. Write `.deadweight/ledger.csv` with the columns
-`id,file,lines,claim,class,evidence,action`.
+Read-only. Break each in-scope file into claims: one rule, fact or instruction each. Write
+`.deadweight/ledger.csv` with the columns `id,file,lines,claim,class,evidence,action`,
+plus an optional `hits` column (below).
+
+**Scope is the project's text.** `always` first, then `listing`, then `trigger`; leave
+`opened` files for a later pass. User-level text belongs to one person and the repo is
+shared, so report its size in the baseline and audit it only if that person asks, in a
+ledger of its own. A project claim that repeats a user-level rule stays in the project
+file (teammates do not have that rule): note the overlap in `evidence`, do not class it
+`DUPLICATE`.
+
+**Cap the pass and record the cut.** A large entry doc yields hundreds of claims. Take
+the files in the order above, largest first, and stop at a size you can finish in one
+session (about 150 claims). Write what was left out in `baseline.md`, with its bytes: an
+unaudited file is a number in the report, never silence.
 
 | Class | Meaning | Default action |
 |---|---|---|
 | `RESTATES` | Code, types, config or layout already says it | delete |
 | `STALE` | Contradicted by the repo, or names something that no longer exists | delete |
-| `DUPLICATE` | Same claim as another id (name it in `evidence`) | delete, keep one |
-| `ENFORCEABLE` | A machine could check it | enforce, then delete the prose |
+| `DUPLICATE` | Same claim as another id, or as a doc outside the ledger (name the id or the file in `evidence`) | delete, keep one |
+| `MISPLACED` | Accurate, but about another repository | move to that repo |
+| `ENFORCEABLE` | A machine could check it, or a test already does | enforce, then delete the prose |
 | `POINTER` | A fact the agent needs and cannot cheaply derive | keep, one line |
 | `RATIONALE` | Explains why | move to the code or a decision record |
 | `SAFETY` | Prevents an irreversible or expensive mistake | keep, and enforce too |
@@ -109,10 +127,16 @@ Tie-breaks, evidence standards and worked examples:
 output), and for each `ENFORCEABLE` claim you count today's violations, because a rule the
 code already breaks in many places is a migration, not a lint.
 
-Seed the `STALE` candidates mechanically, then verify each one by hand:
+Fill `hits` for each `ENFORCEABLE` claim: how often the rule is broken in practice, with
+the source in `evidence` (review comments, fix commits, past session transcripts, or
+"guess"). `enforce` works down that column, so the order is something a reviewer can check.
+
+Seed the `STALE` candidates mechanically, then verify each one by hand. For a repo split
+from another, name the sibling so paths that moved there are checked there:
 
 ```bash
 python "<skill-dir>/scripts/context-inventory.py" --repo . --dead-refs
+python "<skill-dir>/scripts/context-inventory.py" --repo . --dead-refs --sibling-repo Mirror=../mirror
 ```
 
 Then let the script do the arithmetic and catch what you skipped:
@@ -122,20 +146,26 @@ python "<skill-dir>/scripts/ledger.py" check .deadweight/ledger.csv     # exit 4
 python "<skill-dir>/scripts/ledger.py" summary .deadweight/ledger.csv   # per class, plus uncovered lines
 ```
 
-`summary` lists the lines of each audited file that no claim covers. Go back for them
-before ending the phase.
+`summary` lists the lines of each audited file that no claim covers, and flags as `#wide`
+any claim spanning more than 25 lines (one range over a whole section passes coverage
+and hides the claims inside it). Fix both before ending the phase. Its byte figures count
+each line once, and a line shared with a kept claim is not counted as removable.
 
 ## Phase: enforce
 
-On a new branch. For each `ENFORCEABLE` claim, most often hit first:
+On a new branch. For each `ENFORCEABLE` claim, highest `hits` first (a claim a test
+already pins skips to step 3):
 
 1. Implement the cheapest mechanism that fits, preferring in order: a type or API shape
    that makes the violation unrepresentable, compiler strictness, an existing lint rule, a
    custom lint rule, a test, a CI check, an agent hook.
 2. **Write the failure message as the instruction**: what is wrong, why the rule exists,
    how to fix it. That message is now the only place the rule is explained.
-3. **See it fail.** Introduce a deliberate violation, confirm the check fails with that
-   message, revert. A check never seen failing is not evidence.
+3. **See it fail for the right reason.** Introduce a deliberate violation and confirm it
+   landed: `git diff --stat` names the file (an edit command can exit 0 and change
+   nothing, and the check then stays green exactly as a broken check would). Confirm the
+   check fails with that message, not with a setup error. Revert, and confirm the diff is
+   empty and the check green. A check never seen failing is not evidence.
 4. Wire it into the command CI already runs, confirm the gate is green, commit with the
    ledger id. One claim per commit, so any one can be reverted alone.
 5. Mark the row's action `prose removable`.
@@ -151,6 +181,8 @@ Same branch.
 1. Delete every `RESTATES`, `STALE` and `DUPLICATE` claim, and every `ENFORCEABLE` claim
    marked removable. One commit per file.
 2. Move `RATIONALE` to a comment at the code it explains, or a short decision record.
+   Cut `MISPLACED` text here and hand it over as a proposed change to the repo it
+   describes: you do not edit that repo from this audit.
 3. Rewrite the root instruction file to hold only `POINTER`, `SAFETY` and `JUDGMENT`
    claims, each stated once in plain sentences, with its reason where not obvious.
 4. For skills and other triggered docs, make each description say when to load it. If the
@@ -241,11 +273,11 @@ coverage, sample size, rules no task exercised.
 
 | Resource | What it owns |
 |---|---|
-| [scripts/context-inventory.py](scripts/context-inventory.py) | Inventory by scope and load class; `--budget` ratchet; `--dead-refs`; exit 10 on a finding |
-| [scripts/ledger.py](scripts/ledger.py) | `check` (exit 4 on an invalid ledger) and `summary` (claims and bytes per class, uncovered lines) |
+| [scripts/context-inventory.py](scripts/context-inventory.py) | Inventory by scope and load class, with auto memory, the active output style and listing settings; `--budget` ratchet; `--dead-refs` with `--sibling-repo`; exit 10 on a finding |
+| [scripts/ledger.py](scripts/ledger.py) | `check` (exit 4 on an invalid ledger) and `summary` (claims and bytes per class with each line counted once, uncovered lines, over-wide claims) |
 | [scripts/eval-plan.py](scripts/eval-plan.py) | Run count, cost ceiling, smallest detectable difference; exit 10 when `--target-mde` is out of reach |
 | [references/load-model.md](references/load-model.md) | What loads when, the listing budget, what the inventory cannot see |
-| [references/claim-classes.md](references/claim-classes.md) | The eight classes: tie-breaks, evidence, the enforcement ladder, examples |
+| [references/claim-classes.md](references/claim-classes.md) | The nine classes: tie-breaks, evidence, the enforcement ladder, examples |
 | [references/ablation-eval.md](references/ablation-eval.md) | Tasks, conditions, isolation, leak audit, decision rule, judge, limits |
 | [assets/prereg-template.md](assets/prereg-template.md) | Pre-registration skeleton |
 | [assets/rubric-template.md](assets/rubric-template.md) | Blind-judge rubric with anchors |

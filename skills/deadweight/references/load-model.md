@@ -23,14 +23,22 @@ folder".
 |---|---|---|
 | `always` | `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md` in the working directory and above; their `@path` imports (four hops at most); rules with no `paths:` field; the first 200 lines or 25 KB of auto memory's `MEMORY.md` | In context from the first turn of every session |
 | `always` | A root `AGENTS.md` | Only when no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` sits in the working directory or above it (the default setting) |
+| `always` | The active output style (`outputStyle` in settings) | In context on every turn; the other style files on disk are listed as `trigger` and load only when selected |
 | `shadowed` | A root `AGENTS.md` beside one of those three files | Not loaded, unless a `CLAUDE.md` imports it with `@AGENTS.md` |
 | `listing` | The name and description of each skill, command and subagent | Loaded while the listing fits its budget (below) |
 | `trigger` | Skill bodies, command bodies, rules with `paths:`, a subdirectory's `CLAUDE.md` or `AGENTS.md` | Loaded when invoked, when a matching file is touched, or when the agent works in that directory |
 | `opened` | A skill's `references/`, docs linked from always-loaded text | Read only if the agent opens the file |
 
-An inventory row is a file, so a file that is partly loaded (the 200-line cut on
-`MEMORY.md`, HTML comments stripped from `CLAUDE.md`) is counted whole. The total is an
-upper bound for those files.
+An inventory row is a file, so a file that is partly loaded (HTML comments stripped from
+`CLAUDE.md`) is counted whole, and the total is an upper bound for it. Auto memory is the
+exception: the row holds only the first 200 lines or 25 KB of `MEMORY.md`.
+
+Auto memory and the output style are read only with `--user-dir`. Memory lives at
+`<user-dir>/projects/<slug>/memory/MEMORY.md`, where the slug is the absolute path of the
+**primary** checkout with every non-alphanumeric character turned into a hyphen. A linked
+worktree shares its main checkout's memory, so the script resolves the worktree's `.git`
+file to the main checkout before building the slug. When nothing is found under the slug
+the inventory prints an `unmeasured` row instead of staying silent.
 
 ## The listing budget
 
@@ -48,8 +56,17 @@ Consequences for an audit:
   8,000-character figure the docs have used for a 200k window. The docs give no exact rate,
   so treat the comparison as approximate near the boundary. `/doctor` in a live session
   gives the real figure.
-- The user can raise the budget (`skillListingBudgetFraction`) or set skills to name-only
-  (`skillOverrides`). Record either setting in the baseline: it changes what `listing` costs.
+- The user can raise the budget (`skillListingBudgetFraction`) or change single skills
+  with `skillOverrides`: `"name-only"` keeps the name and drops the description,
+  `"user-invocable-only"` and `"off"` remove the skill from the listing. With `--user-dir`
+  the inventory applies all of these (user settings, then the project's), so the figures
+  are the ones the session pays. On one machine that moved the reading from 74,264
+  characters against 8,000 to about 41,000 against 16,000.
+- The budget scales with the context window. `--context-window` has no silent default:
+  left out, 200,000 is assumed and the output says `(assumed)`.
+- `chars` is the listing a session in this repo loads (project and user skills).
+  `shipped_chars` is the listing of the skills the repo ships, priced for whoever installs
+  them and untouched by this user's overrides. They are separate pools: do not add them.
 
 ## What the inventory cannot see
 
