@@ -39,19 +39,30 @@ reveal.
    go-ahead. Tests and the skill's own working files are the exception.
 7. **Say what was left out**: what a model omits, how far back the history goes, which
    candidates were skipped and why.
+8. **A failing check counts only when it fails for the right reason.** Confirm the change
+   that should break it landed (`git diff --stat` names the file: an edit can exit 0 and
+   change nothing), that the failure is the rule's own assertion and not a crash in setup,
+   and that undoing the change restores green. A test marked as an expected failure
+   (`it.fails`, `xfail`) passes on any throw, so pair it with a plain test that pins its
+   preconditions.
 
 ## Labels
 
-Exactly one per rule, recorded with its evidence.
+Exactly one per rule, recorded with its evidence. [statecraft](../statecraft/SKILL.md) and
+[hindsight](../hindsight/SKILL.md) record their results in the same six words.
 
 | Label | Means | Evidence to record |
 |---|---|---|
 | `proven` | A named prover, or the type system with no escape hatch in scope | the tool; for types, that no cast, `any`, `unsafe` or non-null assertion reaches the value |
-| `exhaustive` | Every case of a stated finite domain, or every reachable state of a model | the domain or the state count |
-| `bounded` | Holds up to a stated bound | the bound and what it limits |
+| `exhaustive` | Every member of a domain that is truly finite was checked, or every reachable state of a model | the domain and its size, or "of the model" and the state count |
+| `bounded` | Holds up to a stated bound, or over a chosen set of values from a larger domain | the bound and what it limits, or the set and how it was chosen |
 | `sampled` | No counterexample in N generated cases | N, the seed, the generator |
 | `counterexample` | Fails | the minimal case or shortest trace, and the test that replays it |
 | `unchecked` | Not checked | the reason, and what a check would take |
+
+A statecraft result arrives as the checker's word `holds`. Record it as `exhaustive` **of
+the model**: the model was enumerated, the code was not. Hand-picked representative
+values, however many, are `bounded`, not `exhaustive`: someone chose them.
 
 ## Procedure
 
@@ -61,20 +72,36 @@ Exactly one per rule, recorded with its evidence.
    path skips; rules enforced in the application but not the database, or the reverse;
    assumptions about ordering, uniqueness, units, time zones, encodings and ranges; fields
    that are only meaningful together; error messages and test names, which often state the
-   rule outright. Search patterns per language:
+   rule outright. Count before you read:
+
+   ```bash
+   python "<skill-dir>/scripts/candidates.py" --repo . --count
+   python "<skill-dir>/scripts/candidates.py" --repo . --path src/billing --family swallowed --family ts-trust
+   ```
+
+   **Triage by risk, and record the cut.** A real repo returns thousands of hits (one
+   trial: 1,610 for the obligation words alone), and "read each one" does not survive
+   that. Narrow with `--path` to the code where a false rule costs most (money, auth,
+   deletion, anything irreversible), read those in full, and sample the rest or leave it.
+   Write the cut into `.fineprint/README.md`: the paths read, the counts read against the
+   totals, the families skipped. What the patterns mean, and what no pattern finds:
    [references/check-ladder.md](references/check-ladder.md).
 2. **Write the ledger** at `.fineprint/ledger.csv`: `id, statement, relied_on,
    enforced_at, source, label, method, evidence`. `source` is `stated` or `inferred`.
 3. **Rank** by what breaks if the rule is false and how many call sites rely on it. Cap
    the work at the top of the list and say where you stopped. Show it; confirm the
-   inferred ones (hard rule 2).
+   inferred ones (hard rule 2). **Do not start a check until the ranked ledger is
+   written**: checking as you find them spends the session on whatever turned up first.
 4. **Pick the cheapest sufficient check**, first that fits: types that make the violation
    unwritable; exhaustive enumeration of a small domain; a prover or bounded checker
    already installed; property-based testing with the repo's own library; a runtime
    assertion at the point of reliance. Do not add a dependency or install tooling without
-   asking. A rule about state over time, event order or more than one actor goes to
+   asking. Where the repo has no property-testing library, a seeded random loop in the
+   repo's test runner is an acceptable stand-in: label the result `sampled` and record the
+   seed. A rule about state over time, event order or more than one actor goes to
    statecraft.
-5. **Check and label.**
+5. **Check and label.** Work from the top of the ranking. Each check is seen failing for
+   the right reason before its result counts (hard rule 8).
 
 ## Lock in
 
@@ -98,10 +125,11 @@ mechanics of a lock-in change.
 - Rules found, each `stated` or `inferred`, with its label, method and evidence.
 - Counterexamples, with the minimal case and the test that replays each.
 - What was locked in and how; what remains unchecked and what it would take.
-- Where the ranking was cut off.
+- Where the candidate search and the ranking were cut off, with the counts.
 
 ## Resources
 
 | Resource | What it owns |
 |---|---|
-| [references/check-ladder.md](references/check-ladder.md) | Search patterns for candidates, the check ladder, when each label is honest |
+| [scripts/candidates.py](scripts/candidates.py) | Candidate search by family (obligation words in comments, trust-me operators, swallowed failures, first-element access); `--count`, `--path`, `--max` with the cut reported |
+| [references/check-ladder.md](references/check-ladder.md) | What each candidate family means, the check ladder, when each label is honest |
