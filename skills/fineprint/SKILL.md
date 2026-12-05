@@ -39,12 +39,14 @@ reveal.
    go-ahead. Tests and the skill's own working files are the exception.
 7. **Say what was left out**: what a model omits, how far back the history goes, which
    candidates were skipped and why.
-8. **A failing check counts only when it fails for the right reason.** Confirm the change
-   that should break it landed (`git diff --stat` names the file: an edit can exit 0 and
-   change nothing), that the failure is the rule's own assertion and not a crash in setup,
-   and that undoing the change restores green. A test marked as an expected failure
-   (`it.fails`, `xfail`) passes on any throw, so pair it with a plain test that pins its
-   preconditions.
+8. **A failing check counts only when it fails for the right reason.** Commit or save a
+   copy before planting the break, so that undoing it cannot take your own work with it.
+   Confirm the change that should break it landed (`git diff --stat` names the file: an
+   edit can exit 0 and change nothing) and that the failure is the rule's own assertion,
+   not a crash in setup. Undo it by the inverse edit or the saved copy, never by
+   `git checkout --` or `git restore` over uncommitted work, then confirm green and
+   `git diff --quiet`. A test marked as an expected failure (`it.fails`, `xfail`) passes
+   on any throw, so pair it with a plain test that pins its preconditions.
 
 ## Labels
 

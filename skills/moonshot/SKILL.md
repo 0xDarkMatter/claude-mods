@@ -51,10 +51,11 @@ Build both before changing any code, and commit oracle work separately.
   Existing tests are a starting point. Where coverage of the scope is thin, strengthen it
   first: characterisation tests, golden outputs, or a differential test against the
   current implementation. An oracle that cannot fail proves nothing, so break the code on
-  purpose once and watch it go red **for the right reason**: confirm the break landed
-  (`git diff --stat` names the file; an edit can exit 0 and change nothing), that the
-  oracle fails on the changed behaviour and not on a setup error, and that reverting
-  restores green.
+  purpose once and watch it go red **for the right reason**: commit first, confirm the
+  break landed (`git diff --stat` names the file; an edit can exit 0 and change nothing)
+  and that the oracle fails on the changed behaviour, not on a setup error. Undo it by
+  the inverse edit, never by `git checkout --` over uncommitted work, and confirm green
+  and `git diff --quiet`.
 
 **Held-out inputs**, when the metric depends on inputs (a benchmark, a workload): split
 them into a working set the loop sees and a held-out set it never does, and report the
