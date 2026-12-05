@@ -14,7 +14,9 @@ metadata:
 A demo, a recording or a passing test walks one path through a system. Bugs in stateful
 code live on the paths nobody walked: the duplicate webhook, the retry that lands after the
 cancel, the crash between two writes. This skill finds the state machines a codebase
-implies, models the ones that matter, and walks every path.
+implies, models the ones that matter, and walks every path. In one trial on a production
+billing codebase, three stated rules each had a counterexample that replayed against the
+real code.
 
 ## Hard rules
 
@@ -34,17 +36,28 @@ implies, models the ones that matter, and walks every path.
    go-ahead. Tests and the skill's own working files are the exception.
 7. **Say what was left out**: what a model omits, how far back the history goes, which
    candidates were skipped and why.
+8. **A failing check counts only when it fails for the right reason.** Confirm the change
+   that should break it landed (`git diff --stat` names the file: an edit can exit 0 and
+   change nothing), that the failure is the rule's own assertion and not a crash in setup,
+   and that undoing the change restores green. A test marked as an expected failure
+   (`it.fails`, `xfail`) passes on any throw, so pair it with a plain test that pins its
+   preconditions.
 
 ## Labels
 
 The checker decides the label, not you.
 
-| Label | Means | Exit |
-|---|---|---|
-| `holds` (report as `exhaustive`) | Every reachable state of the model was visited and the rule held | 0 |
-| `counterexample` | The rule fails; the shortest trace is printed | 10 |
-| `bounded` | A limit stopped the search. Nothing is proven | 11 |
-| `unchecked` | A reachability rule needs the whole graph and a limit stopped the search | 11 |
+| Checker says | Means | Exit | Record as |
+|---|---|---|---|
+| `holds` | Every reachable state of the model was visited and the rule held | 0 | `exhaustive` of the model, with the state count |
+| `counterexample` | The rule fails; the shortest trace is printed | 10 | `counterexample` |
+| `bounded` | A limit stopped the search. Nothing is proven | 11 | `bounded`, with the limit |
+| `unchecked` | A reachability rule needs the whole graph and a limit stopped the search | 11 | `unchecked` |
+
+The last column is the vocabulary [fineprint](../fineprint/SKILL.md) and
+[hindsight](../hindsight/SKILL.md) share, so a result can go into their ledgers unchanged.
+`holds` is never plain `exhaustive`: the model was enumerated, the code was not. Write
+"exhaustive of the model (N states)".
 
 A result is about the **model**. It says something about the code only as far as the
 model matches it, which is why every counterexample is replayed (hard rule 3) and every
@@ -58,6 +71,11 @@ report says what the model leaves out (hard rule 7).
    `.statecraft/machines.md`: where it lives, its states (including ones no code names,
    such as `loading` and `error` both true), its events and who can trigger each, its
    transitions. Rank by the cost of a wrong state and by how many actors can touch it.
+   **Stop here until the ranked table is written**: finish the inventory, write the
+   ranking into `machines.md`, then model from the top. A real codebase has more machines
+   than one session can model, so say how many you will take (three is a good first pass)
+   and list the rest as not modelled. Modelling as you find them spends the session on
+   whichever machine turned up first.
 2. **State the rules** for the top machines: what must never happen, and what must stay
    possible. Mark each `stated` or `inferred` and confirm (hard rule 2).
 3. **Write a small model**: only the states, events and actors that bear on the rules,
@@ -66,6 +84,11 @@ report says what the model leaves out (hard rule 7).
    [assets/model-template.py](assets/model-template.py). Write down what the model leaves
    out. How to keep a model small and honest, and when to reach for TLA+ instead:
    [references/model-checking.md](references/model-checking.md).
+
+   **Name the timing assumptions.** If a rule holds only while a lease, lock, token or
+   dedupe window outlasts the work it guards, model its expiry as an action behind a
+   flag, check with the flag off and on, and report both results with the real duration
+   the bad case needs. A model with no clock quietly assumes every timer is long enough.
 4. **Check it.**
 
    ```bash
@@ -76,11 +99,16 @@ report says what the model leaves out (hard rule 7).
    ```
 
    A model file is Python and is executed: run only models you wrote or read.
-5. **Replay each counterexample** as a failing test against the real code (hard rule 3).
+5. **Replay each counterexample** as a failing test against the real code (hard rule 3),
+   and check it fails for the right reason (hard rule 8): the assertion is the model's
+   rule, and the steps before it ran as the trace says. Seams for forcing a schedule,
+   including a store that commits in atomic batches, are in the reference.
    [debug-ops](../debug-ops/SKILL.md) owns chasing a race that only shows up live.
-6. **Draw from the model, not from memory**:
+6. **Draw from the model, not from memory.** Draw the counterexample path; the whole
+   graph is readable only for a few dozen states:
 
    ```bash
+   python "<skill-dir>/scripts/explore.py" --mermaid=trace .statecraft/refund-model.py > .statecraft/refund-trace.mmd
    python "<skill-dir>/scripts/explore.py" --mermaid .statecraft/refund-model.py > .statecraft/refund.mmd
    ```
 
@@ -97,9 +125,10 @@ the go-ahead. Rules that are not about state over time belong in
 
 ## Report
 
-- Machines found, where each lives, and which were modelled.
+- Machines found, where each lives, which were modelled, and where the ranking was cut.
 - Rules, each `stated` or `inferred`, with the checker's label and the state count.
-- Counterexamples, with traces and the test that replays each.
+- Counterexamples, with traces and the test that replays each. For a timing-dependent
+  one: the flag, both results, and the duration the bad case needs.
 - What each model leaves out of the real system.
 - A reachability rule shows the goal stays possible, not that it always happens. Say so.
 
@@ -107,6 +136,6 @@ the go-ahead. Rules that are not about state over time belong in
 
 | Resource | What it owns |
 |---|---|
-| [scripts/explore.py](scripts/explore.py) | Explicit-state model checker: shortest counterexample, deadlock and reachable-goal checks, `--mermaid`; exit 0 holds, 10 counterexample, 11 bounded |
-| [references/model-checking.md](references/model-checking.md) | Writing a model for `explore.py`, hostile conditions, limits, TLA+ |
+| [scripts/explore.py](scripts/explore.py) | Explicit-state model checker: shortest counterexample, deadlock and reachable-goal checks, `--mermaid` and `--mermaid=trace`; exit 0 holds, 10 counterexample, 11 bounded |
+| [references/model-checking.md](references/model-checking.md) | Writing a model for `explore.py`, hostile conditions, timing assumptions, trace-to-test seams, limits, TLA+ |
 | [assets/model-template.py](assets/model-template.py) | A complete small model (two workers, one refund) to copy |

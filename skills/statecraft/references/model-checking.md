@@ -8,6 +8,7 @@ tool is the right one.
 - [The model file](#the-model-file)
 - [Keeping it small](#keeping-it-small)
 - [Hostile conditions](#hostile-conditions)
+- [Timing assumptions](#timing-assumptions)
 - [Reading the result](#reading-the-result)
 - [From trace to test](#from-trace-to-test)
 - [Rules about progress](#rules-about-progress)
@@ -72,6 +73,36 @@ hostile condition the real system has:
 Only add conditions the system can meet. A model of an in-process state machine with one
 thread does not need message loss.
 
+## Timing assumptions
+
+Many safety rules hold only while something finishes in time: a lease outlives the work it
+guards, a dedupe window outlasts the last retry, a reservation is still held at the second
+call. A model has no clock. Unless you add one, it assumes every timer is long enough, and
+reports `holds` for a rule that breaks whenever an operation is slow. In one trial, two of
+three real counterexamples appeared only once a timer could expire mid-operation.
+
+Model the expiry as an action, behind a flag:
+
+```python
+import os
+LEASE_CAN_EXPIRE_EARLY = os.environ.get("SC_LEASE_EARLY") == "1"
+
+def actions(state):
+    ...
+    if LEASE_CAN_EXPIRE_EARLY and state.lease_holder is not None:
+        yield ("clock: lease expires", state._replace(lease_holder=None))
+```
+
+- Enable the expiry wherever the timer is running, including in the middle of the
+  holder's multi-step operation. That is the case the code forgot.
+- Check both ways and report both: "holds while the lease outlives the work (N states);
+  counterexample in 6 steps when it can expire mid-operation".
+- State the duration the bad case needs in the real system: which timer, its configured
+  value, and which step would have to outlast it. "The lease is 30 s; the trace needs the
+  upstream call to take longer; its timeout is 60 s, so it can." That sentence is what
+  lets the user decide whether the counterexample is a live bug or an accepted risk.
+- Replay it with a fake clock advanced between the two steps, not with a sleep.
+
 ## Reading the result
 
 ```bash
@@ -80,7 +111,7 @@ python "<skill-dir>/scripts/explore.py" model.py
 
 | Exit | Each rule's label | What you may say |
 |---|---|---|
-| 0 | `holds` | "Holds for every reachable state of the model (N states)." Then list what the model leaves out |
+| 0 | `holds` | "Holds for every reachable state of the model (N states)", recorded as `exhaustive` of the model. Then list what the model leaves out, timing assumptions first |
 | 10 | `counterexample` | "The model reaches a bad state in K steps." Not yet "the code has a bug": replay it |
 | 11 | `bounded` | "No violation within the bound." Never "holds" |
 | 4 | none | The model is broken: an exception, an unhashable state, no rules |
@@ -97,6 +128,20 @@ A trace is a schedule. Turn it into a test that forces that schedule on the real
   test needs a seam: a fake clock, an injected store that pauses between calls, a hook on
   the transaction. If no seam exists, say so. Adding one is a code change to propose;
 - assert the invariant from the model, word for word.
+
+**A store that commits in atomic batches** hides the step boundary inside one call: the
+application builds a batch and the store applies it whole. The seam is the commit call.
+Wrap the store client in the test so that, when a named batch is about to be committed,
+the wrapper first runs the peer's step, then lets the commit through. That interleaves a
+second actor at the only point where one can get in, and it is test code: the application
+does not change.
+
+**The failure must be the rule's.** Check that the replay fails on the model's assertion
+and not earlier (SKILL.md, hard rule 8). When you keep a replay as a known failure
+(`it.fails`, `xfail`, `#[should_panic]`), remember the marker passes on any failure, a
+crash in setup included, so "known failure reproduced" can be a broken fixture. Pair it
+with a plain passing test that drives the same setup and asserts the preconditions: both
+actors exist, the first write landed, the clock stands where the trace says.
 
 If the test passes, the real code does something the model does not: a lock, a unique
 constraint, a transaction. Add that to the model and check again. The corrected model is

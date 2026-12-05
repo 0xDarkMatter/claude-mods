@@ -21,6 +21,10 @@ Input:   MODEL.py defines:
          --max-states N      stop after N states (default 200000)
          --max-depth N       stop below depth N (default: none)
          --mermaid           print a stateDiagram-v2 of the explored graph instead
+         --mermaid=trace     draw only the counterexample paths. The full graph of
+                             a few hundred states is a thousand lines nobody reads
+                             (a trial: 311 states, 1,085 lines); the trace is the
+                             part a person needs
          --json              envelope on stdout
 Output:  stdout -- one line per rule: rule, label, detail; then the trace of each
          counterexample, one step per line. --mermaid prints only the diagram.
@@ -44,6 +48,7 @@ Examples:
   explore.py model.py
   explore.py --max-states 50000 --json model.py | jq '.data.rules'
   explore.py --mermaid model.py > flow.mmd
+  explore.py --mermaid=trace model.py > counterexample.mmd
 """
 import argparse
 import importlib.util
@@ -53,6 +58,7 @@ import sys
 from collections import deque
 
 SCHEMA = "claude-mods.statecraft.explore/v1"
+BIG_DIAGRAM = 60    # states past which a full diagram stops being readable; the hint threshold
 
 
 class ModelError(Exception):
@@ -169,7 +175,7 @@ def trace(graph, state, view):
     return list(reversed(steps))
 
 
-def mermaid(graph, view, bad):
+def mermaid(graph, view, bad, trace_only=False):
     names, lines = {}, ["stateDiagram-v2"]
 
     def node(s):
@@ -180,19 +186,33 @@ def mermaid(graph, view, bad):
         return names[v]
 
     seen = set()
-    for s in graph["order"]:
+
+    def arrow(src, dst, label):
+        edge = (src, dst, label)
+        if edge not in seen:
+            seen.add(edge)
+            lines.append(f"    {src} --> {dst}" + (f": {label}" if label else ""))
+
+    if trace_only:
+        # Walk each violating state back to its initial state along the BFS parent links:
+        # that is the shortest trace, the same one the text output prints.
+        for rule, s in sorted(bad.items()):
+            path = []
+            while s is not None:
+                link = graph["parent"][s]
+                path.append((s, link[1] if link else None))
+                s = link[0] if link else None
+            path.reverse()
+            arrow("[*]", node(path[0][0]), "")
+            for (a, _), (b, label) in zip(path, path[1:]):
+                arrow(node(a), node(b), label)
+    for s in () if trace_only else graph["order"]:
         if graph["parent"][s] is None:
-            edge = ("[*]", node(s), "")
-            if edge not in seen:
-                seen.add(edge)
-                lines.append(f"    [*] --> {edge[1]}")
+            arrow("[*]", node(s), "")
         for label, t in graph["edges"].get(s) or ():
             if t not in graph["parent"]:
                 continue
-            edge = (node(s), node(t), str(label))
-            if edge not in seen:
-                seen.add(edge)
-                lines.append(f"    {edge[0]} --> {edge[1]}: {edge[2]}")
+            arrow(node(s), node(t), str(label))
     for rule, s in sorted(bad.items()):
         lines.append(f"    note right of {node(s)}: violates {rule}")
     return "\n".join(lines)
@@ -204,8 +224,14 @@ def main(argv=None):
     ap.add_argument("--max-states", type=int, default=200000)
     ap.add_argument("--max-depth", type=int)
     ap.add_argument("--mermaid", action="store_true")
+    ap.add_argument("--mermaid-trace", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--json", action="store_true")
-    args = ap.parse_args(argv)
+    # `--mermaid` takes no value, so that `--mermaid model.py` keeps working; the `=trace`
+    # spelling is mapped onto its own flag before argparse sees it.
+    argv = list(sys.argv[1:] if argv is None else argv)
+    modes = {"--mermaid=trace": "--mermaid-trace", "--mermaid=full": "--mermaid"}
+    unknown = [a for a in argv if a.startswith("--mermaid=") and a not in modes]
+    args = ap.parse_args([modes.get(a, a) for a in argv if a not in unknown])
 
     def fail(code, kind, msg):
         if args.json:
@@ -213,6 +239,8 @@ def main(argv=None):
         print(f"explore: {msg}", file=sys.stderr)
         return code
 
+    if unknown:
+        return fail(2, "USAGE", f"unknown diagram mode {unknown[0]}: use --mermaid (whole graph) or --mermaid=trace")
     if args.max_states < 1 or (args.max_depth is not None and args.max_depth < 0):
         return fail(2, "USAGE", "--max-states must be 1 or more and --max-depth 0 or more")
     if not os.path.isfile(args.model):
@@ -229,10 +257,18 @@ def main(argv=None):
     view = (lambda s: str(raw_view(s))) if callable(raw_view) else (lambda s: repr(s))
     bad = dict(graph["violations"])
     bad.update(goal_bad)
+    if args.mermaid_trace:
+        print(mermaid(graph, view, bad, trace_only=True))
+        print(f"explore: {len(bad)} counterexample path(s) out of {len(graph['order'])} states" if bad else
+              "explore: no counterexample to draw; use --mermaid for the whole graph", file=sys.stderr)
+        return 10 if bad else (11 if bound else 0)
     if args.mermaid:
         print(mermaid(graph, view, bad))
         print(f"explore: diagram of {len(graph['order'])} states"
               + (f" (search stopped at {bound}: the diagram is partial)" if bound else ""), file=sys.stderr)
+        if len(graph["order"]) > BIG_DIAGRAM:
+            print(f"explore: more than {BIG_DIAGRAM} states is hard to read as one diagram; "
+                  "--mermaid=trace draws only the counterexample paths", file=sys.stderr)
         return 10 if bad else (11 if bound else 0)
 
     rules = []
