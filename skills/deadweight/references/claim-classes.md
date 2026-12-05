@@ -60,7 +60,10 @@ A claim often fits two classes. Take the first that applies:
    step 3) before the prose goes.
 7. **`POINTER`** if it is a fact that saves a search: which command runs the tests, where
    generated code lives, which service owns what.
-8. **`RATIONALE`** if it explains instead of instructs.
+8. **`RATIONALE`** if it explains instead of instructs. Check first whether a doc the
+   agent would open, or a comment at the code, already gives the reason: then it is a
+   `DUPLICATE` with that file as evidence and nothing needs moving. In one trial 6 of 15
+   `RATIONALE` rows were deletes on this test.
 9. **`JUDGMENT`** for what is left: a real call no check can make.
 
 **Duplicates across scopes are reported, never deleted from the shared file.** A project

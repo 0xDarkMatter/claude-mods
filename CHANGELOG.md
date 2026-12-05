@@ -14,8 +14,9 @@ feature releases live in the README "Recent Updates" section.
   style and the settings that change the skill listing's budget; it ratchets the
   always-loaded bytes against a budget and finds dead path references, in backticked
   commands too. `ledger.py` checks a claim-by-claim ledger (stale, restated, enforceable,
-  misplaced, safety and so on), counts each line once however many claims share it, and
-  reports lines no claim covers.
+  misplaced, safety and so on), counts each line once however many claims share it,
+  reports lines no claim covers, and forecasts the cut including kept claims that get
+  shorter (`target_bytes`). Byte counts are the same on a CRLF checkout as in CI.
   `eval-plan.py` sizes an ablation eval before anyone pays for it: run count, cost ceiling
   and the smallest pass-rate difference the design can detect. The eval itself is
   pre-registered, isolated per condition and decided by a three-outcome rule (keep, cut,

@@ -12,12 +12,17 @@ Input:   LEDGER.csv with a header row holding at least:
            id, file, lines, claim, class, evidence, action
          `lines` is N or N-M (1-based, inclusive); `file` is relative to --repo.
          Extra columns (`hits`, `scope`, notes) are kept and ignored.
+         Optional column `target_bytes`: the size a claim will have once it is
+         shortened. A row that carries one is kept, whatever its class (a
+         deleted claim that other docs cite by id shrinks to a stub), and the
+         saving goes to shorten_bytes.
          --max-range N: summary flags a claim spanning more than N lines
          (default 25) as `#wide`. Coverage only proves every line sits inside
          SOME range, so one claim over a whole section would pass it.
 Output:  check   -- one line per problem: id, problem (nothing when clean)
          summary -- TSV: class, claims, bytes, share; `#coverage` per file;
-                    `#wide` per over-long claim; then `#total`
+                    `#wide` per over-long claim; then `#total`, which ends in
+                    forecast_bytes = removable_now + move + shorten
          --json wraps either in {"data": ..., "meta": ...}
 Stderr:  the verdict line and usage errors.
 Exit:    0 ok, 2 usage, 3 ledger or repo not found, 4 ledger invalid
@@ -34,8 +39,12 @@ RULES CHECKED:
     doc the ledger does not cover. A named id must not itself be a DUPLICATE
     (or both copies would be deleted)
   - a SAFETY claim's action is never a deletion
+  - target_bytes, when present, is a whole number no larger than the claim's
+    current bytes
 
-BYTES: every figure counts a LINE once, however many claims sit on it. Ranges
+BYTES: a line is its UTF-8 text plus one byte for the line ending, so a CRLF
+checkout (`core.autocrlf=true`) and the LF copy CI sees give the same figures.
+Every figure counts a LINE once, however many claims sit on it. Ranges
 overlap whenever one sentence or table row carries two claims; summing per claim
 counted one 1.4 KB line four times in a trial and overstated the removable total
 by a fifth.
@@ -49,6 +58,11 @@ by a fifth.
                         kept claim cannot be deleted, so it is not counted.
   move_bytes            lines where every claim is removable or to be moved
                         (RATIONALE, MISPLACED), less removable_now_bytes
+  shorten_bytes         for each row with target_bytes: the lines it alone
+                        occupies, less the target. Without this column the
+                        forecast leaves out every kept claim that gets shorter,
+                        which in one trial was most of the cut (forecast 41%,
+                        actual 73%)
 
 Examples:
   ledger.py check .deadweight/ledger.csv
@@ -138,11 +152,26 @@ def analyse(rows, repo):
                 problems.append((tag, f"DUPLICATE of {targets[0]}, which is itself a DUPLICATE: one copy must be kept"))
         if cls == "SAFETY" and DELETE_RE.match(row.get("action", "")):
             problems.append((tag, "SAFETY claim with a deletion action: safety text is never deleted"))
+        target = row.get("target_bytes", "")
+        if target:
+            if not target.isdigit():
+                problems.append((tag, f"target_bytes '{target}' is not a whole number"))
+            elif "_range" in row and int(target) > row["_bytes"]:
+                problems.append((tag, f"target_bytes {target} is more than the claim's {row['_bytes']} bytes"))
+            else:
+                row["_target"] = int(target)
     return problems, files
 
 
 def is_removable(row):
+    # A row with a target size stays, shortened: it is never counted as removed.
+    if "_target" in row:
+        return False
     return row["class"] in REMOVABLE or bool(PROSE_REMOVABLE_RE.search(row.get("action", "")))
+
+
+def is_movable(row):
+    return row["class"] in MOVABLE and "_target" not in row
 
 
 def summarise(rows, files, max_range):
@@ -164,7 +193,10 @@ def summarise(rows, files, max_range):
         classes.append({"class": cls, "claims": sum(1 for r in rows if r["class"] == cls), "bytes": b,
                         "share": round(b / (total or 1), 3)})
     removable = weigh(k for k, rs in on_line.items() if all(is_removable(r) for r in rs))
-    leaving = weigh(k for k, rs in on_line.items() if all(is_removable(r) or r["class"] in MOVABLE for r in rs))
+    leaving = weigh(k for k, rs in on_line.items() if all(is_removable(r) or is_movable(r) for r in rs))
+    # Only the lines a row holds alone: a shared line's fate belongs to its other claims too.
+    shorten = sum(max(0, weigh(k for k, rs in on_line.items() if rs == [r]) - r["_target"])
+                  for r in rows if "_target" in r)
     coverage = []
     for rel, lines in sorted(files.items()):
         if lines is None:
@@ -182,7 +214,8 @@ def summarise(rows, files, max_range):
              "span": r["_range"][1] - r["_range"][0] + 1}
             for r in rows if "_range" in r and r["_range"][1] - r["_range"][0] + 1 > max_range]
     return {"classes": classes, "coverage": coverage, "wide": wide, "claims": len(rows), "bytes": total,
-            "removable_now_bytes": removable, "move_bytes": leaving - removable}
+            "removable_now_bytes": removable, "move_bytes": leaving - removable, "shorten_bytes": shorten,
+            "forecast_bytes": leaving + shorten}
 
 
 def main(argv=None):
@@ -235,12 +268,13 @@ def main(argv=None):
         for w in data["wide"]:
             print(f"#wide\t{w['id']}\t{w['file']}\t{w['lines']}\t{w['span']} lines")
         print(f"#total\tclaims={data['claims']}\tbytes={data['bytes']}\tremovable_now_bytes={data['removable_now_bytes']}"
-              f"\tmove_bytes={data['move_bytes']}")
+              f"\tmove_bytes={data['move_bytes']}\tshorten_bytes={data['shorten_bytes']}"
+              f"\tforecast_bytes={data['forecast_bytes']}")
     if data["wide"]:
         print(f"ledger: {len(data['wide'])} claim(s) span more than {args.max_range} lines: split them, "
               "or one range hides the claims inside it", file=sys.stderr)
-    print(f"ledger: {data['claims']} claims, {data['removable_now_bytes']} bytes removable without an eval",
-          file=sys.stderr)
+    print(f"ledger: {data['claims']} claims, {data['removable_now_bytes']} bytes removable without an eval, "
+          f"{data['forecast_bytes']} forecast with moves and shortening", file=sys.stderr)
     return 0
 
 

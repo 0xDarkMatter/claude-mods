@@ -13,7 +13,9 @@ Input:   --repo DIR            repo root to scan (default: current directory)
                                style, listing budget fraction, skill overrides)
                                and this project's auto memory
          --budget BYTES        ratchet: exit 10 when always-loaded bytes in
-                               --budget-scope exceed BYTES
+                               --budget-scope exceed BYTES. Stdout is then the
+                               verdict alone (one `#budget` line), not the
+                               inventory: a CI log wants the answer
          --budget-scope S      project | shipped | user | all (default: project)
          --dead-refs           instead of the inventory, list paths that
                                instruction files name but that do not exist
@@ -34,7 +36,8 @@ Input:   --repo DIR            repo root to scan (default: current directory)
          --json                envelope {"data": ..., "meta": ...} on stdout
 Output:  stdout -- TSV rows: scope, load, kind, bytes, tokens, path; then
          `#total` lines. With --dead-refs: file, line, missing path, and
-         `sibling:NAME` when a named sibling repo lacks it too.
+         `sibling:NAME` when a named sibling repo lacks it too. With --budget:
+         `#budget`, scope, always_bytes, limit, exceeded.
 Stderr:  warnings (unreadable files) and the one-line verdict.
 Exit:    0 ok, 2 usage, 3 repo or user dir not found,
          10 budget exceeded, or dead references found
@@ -56,6 +59,8 @@ SCOPES: project (loads in sessions in this repo), shipped (a plugin or skills
 repo's own skills/, rules/, agents/, commands/ at its root: cost paid by whoever
 installs them), user (the --user-dir tree).
 
+Bytes are counted with line endings normalised to LF, so a CRLF checkout
+(`core.autocrlf=true`) and the LF copy CI sees give the same number.
 Tokens are characters / 3.6, an estimate. Hook output, MCP tool descriptions and
 plugin state are not measured: they are reported as `unmeasured` rows with 0 bytes.
 
@@ -106,6 +111,8 @@ def warn(msg):
 
 
 def read(path):
+    # Text mode on purpose: universal newlines turn CRLF into LF, which is what keeps a
+    # byte budget the same on a CRLF checkout and in CI. Do not open with newline="".
     try:
         with open(path, encoding="utf-8", errors="replace") as fh:
             return fh.read()
@@ -566,6 +573,9 @@ def main(argv=None):
                                    "budget": {"scope": args.budget_scope, "always_bytes": always,
                                               "limit": args.budget, "exceeded": over}},
                           "meta": {"count": len(rows), "schema": SCHEMA}}))
+    elif args.budget is not None:
+        print(f"#budget\tscope={args.budget_scope}\talways_bytes={always}\tlimit={args.budget}"
+              f"\texceeded={str(over).lower()}")
     else:
         for r in rows:
             print(f"{r['scope']}\t{r['load']}\t{r['kind']}\t{r['bytes']}\t{r['tokens']}\t{r['path']}")

@@ -95,7 +95,7 @@ descriptions, plugin state).
 
 Read-only. Break each in-scope file into claims: one rule, fact or instruction each. Write
 `.deadweight/ledger.csv` with the columns `id,file,lines,claim,class,evidence,action`,
-plus an optional `hits` column (below).
+plus the optional columns `hits` and `target_bytes` (both below).
 
 **Scope is the project's text.** `always` first, then `listing`, then `trigger`; leave
 `opened` files for a later pass. User-level text belongs to one person and the repo is
@@ -125,7 +125,9 @@ Tie-breaks, evidence standards and worked examples:
 [references/claim-classes.md](references/claim-classes.md). Two rules matter most: a
 `STALE` or `RESTATES` verdict needs evidence you checked (a path, a symbol, a command
 output), and for each `ENFORCEABLE` claim you count today's violations, because a rule the
-code already breaks in many places is a migration, not a lint.
+code already breaks in many places is a migration, not a lint. Before classing a claim
+`RATIONALE`, search the docs and code comments it would move to: if one already says it,
+the claim is a `DUPLICATE` with that file as evidence, and a delete.
 
 Fill `hits` for each `ENFORCEABLE` claim: how often the rule is broken in practice, with
 the source in `evidence` (review comments, fix commits, past session transcripts, or
@@ -151,6 +153,11 @@ any claim spanning more than 25 lines (one range over a whole section passes cov
 and hides the claims inside it). Fix both before ending the phase. Its byte figures count
 each line once, and a line shared with a kept claim is not counted as removable.
 
+Deletions are the smaller part of a prune; most of the cut is kept claims restated
+shorter. For each claim you will keep but shorten, put the size you expect in
+`target_bytes`: `summary` adds the saving as `shorten_bytes` and totals a
+`forecast_bytes`. Without it the forecast is a floor (one trial forecast 41% and cut 73%).
+
 ## Phase: enforce
 
 On a new branch. For each `ENFORCEABLE` claim, highest `hits` first (a claim a test
@@ -161,13 +168,18 @@ already pins skips to step 3):
    custom lint rule, a test, a CI check, an agent hook.
 2. **Write the failure message as the instruction**: what is wrong, why the rule exists,
    how to fix it. That message is now the only place the rule is explained.
-3. **See it fail for the right reason.** Introduce a deliberate violation and confirm it
-   landed: `git diff --stat` names the file (an edit command can exit 0 and change
-   nothing, and the check then stays green exactly as a broken check would). Confirm the
-   check fails with that message, not with a setup error. Revert, and confirm the diff is
-   empty and the check green. A check never seen failing is not evidence.
-4. Wire it into the command CI already runs, confirm the gate is green, commit with the
-   ledger id. One claim per commit, so any one can be reverted alone.
+3. **See it fail for the right reason.** Commit your work first. Introduce a deliberate
+   violation and confirm it landed: `git diff --stat` names the file (an edit command can
+   exit 0 and change nothing, and the check then stays green exactly as a broken check
+   would). Confirm the check fails with that message, not with a setup error. Undo the
+   violation by the inverse edit or a saved copy, never by `git checkout --` or
+   `git restore` on a file with uncommitted work (that discards the work with the
+   violation). Confirm `git diff --quiet` and the check green. A check never seen failing
+   is not evidence.
+4. Wire it into the command CI already runs and confirm the gate is green: the full gate
+   command, not the test runner on one file (a runner that strips types passes code the
+   type check rejects). Commit with the ledger id. One claim per commit, so any one can
+   be reverted alone.
 5. Mark the row's action `prose removable`.
 
 If a claim is not enforceable at reasonable cost, reclassify it as `JUDGMENT` with a note:
@@ -179,7 +191,10 @@ violations only (a baseline file that may only shrink) and record the backlog co
 Same branch.
 
 1. Delete every `RESTATES`, `STALE` and `DUPLICATE` claim, and every `ENFORCEABLE` claim
-   marked removable. One commit per file.
+   marked removable. One commit per file. First search the repo for the claim's
+   identifier (a rule number, a heading, an anchor): code comments, tests and other docs
+   cite them. A cited claim shrinks to a one-line stub that keeps the identifier (give
+   the row a `target_bytes`); it is not deleted.
 2. Move `RATIONALE` to a comment at the code it explains, or a short decision record.
    Cut `MISPLACED` text here and hand it over as a proposed change to the repo it
    describes: you do not edit that repo from this audit.
@@ -188,10 +203,15 @@ Same branch.
 4. For skills and other triggered docs, make each description say when to load it. If the
    listing is over budget, shortening descriptions is worth more than anything else here.
 5. Add the ratchet to CI: the byte budget at the new size, and the dead-reference check.
+   CI has no skill folder, so the check must live in the repo: write both as tests in
+   the repo's own runner, or copy `context-inventory.py` (one file, standard library
+   only) into the repo and call the copy. Count bytes with CRLF read as LF, as the
+   script does, or a Windows checkout and CI disagree. See each one fail as in enforce
+   step 3, with the rewrite committed first.
 
    ```bash
-   python "<skill-dir>/scripts/context-inventory.py" --repo . --budget 12000   # exit 10 over budget
-   python "<skill-dir>/scripts/context-inventory.py" --repo . --dead-refs --ignore-ref '.claude/worktrees/'
+   python tools/context-inventory.py --repo . --budget 12000   # the repo's copy; exit 10 over
+   python tools/context-inventory.py --repo . --dead-refs --ignore-ref '.claude/worktrees/'
    ```
 
 Report before and after bytes for always-loaded text and list the surviving `JUDGMENT`

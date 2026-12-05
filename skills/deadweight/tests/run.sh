@@ -96,6 +96,16 @@ ec 0 "budget_above_size_passes" "$PY" "$INV" --repo "$r" --budget 100000
 ec 10 "budget_below_size_exits_10" "$PY" "$INV" --repo "$r" --budget 10
 grep -qF "over the budget" "$tmp/err" && ok "budget failure message says what to do" || bad "budget message missing"
 ec 2 "negative budget is a usage error" "$PY" "$INV" --repo "$r" --budget -1
+# With --budget, stdout is the verdict alone: a CI log wants one line, not the inventory.
+ec 0 "budget run on the fixture" "$PY" "$INV" --repo "$r" --budget 100000
+[ "$(wc -l < "$tmp/out")" -eq 1 ] && ok "budget_prints_one_line_not_the_inventory" || bad "budget_prints_one_line_not_the_inventory: $(wc -l < "$tmp/out") lines"
+has "budget_line_carries_the_verdict" "limit=100000	exceeded=false"
+before="$(cut -f3 "$tmp/out")"
+# A checkout with core.autocrlf=true holds CRLF where CI holds LF: the count must not move.
+cp -r "$r" "$tmp/crlf"
+"$PY" -c "import sys; p=sys.argv[1]; d=open(p,'rb').read().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n'); open(p,'wb').write(d)" "$tmp/crlf/CLAUDE.md"
+ec 0 "budget run on a CRLF checkout" "$PY" "$INV" --repo "$tmp/crlf" --budget 100000
+[ "$(cut -f3 "$tmp/out")" = "$before" ] && ok "crlf_checkout_counts_the_same_bytes_as_lf" || bad "crlf_checkout_counts_the_same_bytes_as_lf: $(cut -f3 "$tmp/out") vs $before"
 ec 3 "missing repo exits 3" "$PY" "$INV" --repo "$tmp/nope"
 
 # --- dead references ---
@@ -208,6 +218,24 @@ printf '| Dir | Purpose |
 led 'T-1,docs/table.md,3,src holds code,POINTER,,keep'
 ec 0 "summary of a table ledger" "$PY" "$LED" summary --repo "$r" "$tmp/ledger.csv"
 has "table_header_row_is_not_an_uncovered_claim" "content_lines=1	uncovered=0"
+# target_bytes: a kept claim that will be shortened, so the forecast can include it.
+ledt() { printf 'id,file,lines,claim,class,evidence,action,target_bytes\n%s\n' "$1" > "$tmp/ledger.csv"; }
+ledt 'S-1,CLAUDE.md,5,real.py location,POINTER,,shorten,30
+S-2,CLAUDE.md,12,Other-Repo owns over-there.sh,MISPLACED,belongs to Other-Repo,move to its repo,'
+ec 0 "summary, a kept claim with a target size" "$PY" "$LED" summary --repo "$r" "$tmp/ledger.csv"
+has "target_bytes_feeds_a_shorten_figure" "shorten_bytes=40"
+has "forecast_adds_removable_move_and_shorten" "forecast_bytes=81"
+ledt 'S-1,CLAUDE.md,5,Run gone.sh first,STALE,path absent: scripts/gone.sh,stub: other docs cite it,20'
+ec 0 "summary, a removable claim kept as a stub" "$PY" "$LED" summary --repo "$r" "$tmp/ledger.csv"
+has "stubbed_claim_is_shortened_not_removed" "removable_now_bytes=0	move_bytes=0	shorten_bytes=50"
+ledt 'S-1,CLAUDE.md,5,real.py location,POINTER,,shorten,lots'
+ec 4 "target_bytes_must_be_a_number" "$PY" "$LED" check --repo "$r" "$tmp/ledger.csv"
+ledt 'S-1,CLAUDE.md,5,real.py location,POINTER,,shorten,900'
+ec 4 "target_bytes_above_the_current_size_is_rejected" "$PY" "$LED" check --repo "$r" "$tmp/ledger.csv"
+# The same ledger over a CRLF checkout gives the same bytes.
+ledt 'S-1,CLAUDE.md,5,real.py location,POINTER,,keep,'
+ec 0 "summary over a CRLF checkout" "$PY" "$LED" summary --repo "$tmp/crlf" "$tmp/ledger.csv"
+has "ledger_counts_crlf_lines_as_lf" "bytes=70"
 led 'A-1,CLAUDE.md,5,Run gone.sh first,STALE,,delete'
 ec 4 "stale_without_evidence_is_rejected" "$PY" "$LED" check --repo "$r" "$tmp/ledger.csv"
 ec 4 "summary_refuses_an_invalid_ledger" "$PY" "$LED" summary --repo "$r" "$tmp/ledger.csv"
