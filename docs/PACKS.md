@@ -150,11 +150,11 @@ descriptions). `/doctor` has Claude Code's own number for a real session.
 | Pack | Skills | Listing chars | Loadout entry |
 |---|---|---|---|
 | [cm-core](#cm-core) | 12 | 4,877 | `"cm-core@claude-mods": true` |
-| [cm-fleet](#cm-fleet) | 6 | 2,340 | `"cm-fleet@claude-mods": true` |
-| [cm-agent-dev](#cm-agent-dev) | 8 | 2,875 | `"cm-agent-dev@claude-mods": true` |
+| [cm-fleet](#cm-fleet) | 7 | 2,779 | `"cm-fleet@claude-mods": true` |
+| [cm-agent-dev](#cm-agent-dev) | 9 | 3,447 | `"cm-agent-dev@claude-mods": true` |
 | [cm-shell](#cm-shell) | 8 | 1,640 | `"cm-shell@claude-mods": true` |
 | [cm-project](#cm-project) | 9 | 2,785 | `"cm-project@claude-mods": true` |
-| [cm-quality](#cm-quality) | 7 | 3,137 | `"cm-quality@claude-mods": true` |
+| [cm-quality](#cm-quality) | 10 | 4,402 | `"cm-quality@claude-mods": true` |
 | [cm-python](#cm-python) | 10 | 1,956 | `"cm-python@claude-mods": true` |
 | [cm-frontend](#cm-frontend) | 12 | 5,121 | `"cm-frontend@claude-mods": true` |
 | [cm-php](#cm-php) | 4 | 1,722 | `"cm-php@claude-mods": true` |
@@ -165,7 +165,7 @@ descriptions). `/doctor` has Claude Code's own number for a real session.
 | [cm-design](#cm-design) | 4 | 2,243 | `"cm-design@claude-mods": true` |
 | [cm-graphics](#cm-graphics) | 4 | 1,569 | `"cm-graphics@claude-mods": true` |
 | [cm-media](#cm-media) | 4 | 1,086 | `"cm-media@claude-mods": true` |
-| **All 16 packs** | **116** | **43,330** | |
+| **All 16 packs** | **121** | **45,606** | |
 
 ### cm-core
 
@@ -196,6 +196,7 @@ Parallel agent work: worker fan-out, test-gated landing, improvement loops, clou
 | [fleet-ops](../skills/fleet-ops/) | 414 |
 | [fleet-worker](../skills/fleet-worker/) | 316 |
 | [iterate](../skills/iterate/) | 269 |
+| [moonshot](../skills/moonshot/) | 439 |
 | [spawn](../skills/spawn/) | 262 |
 | [sandbox-ops](../skills/sandbox-ops/) | 536 |
 
@@ -210,6 +211,7 @@ Building on and extending Claude: the Claude API, MCP servers, skill authoring, 
 | [skill-creator](../skills/skill-creator/) | 162 |
 | [auto-skill](../skills/auto-skill/) | 171 |
 | [evals-ops](../skills/evals-ops/) | 603 |
+| [deadweight](../skills/deadweight/) | 572 |
 | [setperms](../skills/setperms/) | 215 |
 | [introspect](../skills/introspect/) | 346 |
 | [summon](../skills/summon/) | 292 |
@@ -257,6 +259,9 @@ Testing, debugging and change safety: test engineering, Playwright, Cypress, deb
 | [debug-ops](../skills/debug-ops/) | 443 |
 | [perf-ops](../skills/perf-ops/) | 474 |
 | [refactor-ops](../skills/refactor-ops/) | 347 |
+| [fineprint](../skills/fineprint/) | 406 |
+| [statecraft](../skills/statecraft/) | 438 |
+| [hindsight](../skills/hindsight/) | 421 |
 | [migrate-ops](../skills/migrate-ops/) | 454 |
 
 ### cm-python

@@ -8,6 +8,33 @@ feature releases live in the README "Recent Updates" section.
 
 ### Added
 
+- **`deadweight` skill: find the dead weight in what an agent loads, then prove what can
+  go.** `context-inventory.py` sorts every instruction file by scope and load class
+  (always, listing, trigger, opened, shadowed), ratchets the always-loaded bytes against a
+  budget and finds dead path references. `ledger.py` checks a claim-by-claim ledger
+  (stale, restated, enforceable, safety and so on) and reports lines no claim covers.
+  `eval-plan.py` sizes an ablation eval before anyone pays for it: run count, cost ceiling
+  and the smallest pass-rate difference the design can detect. The eval itself is
+  pre-registered, isolated per condition and decided by a three-outcome rule (keep, cut,
+  undecided), so absence of evidence never deletes text.
+- **`fineprint` skill: the rules a codebase relies on but never states.** Collects
+  implicit invariants, ranks them, picks the cheapest sufficient check and records how
+  strongly each was checked with one of six labels, so a sampled rule is never reported
+  as proven. Rules that hold are locked in as types, constraints, tests or assertions.
+- **`statecraft` skill: hidden state machines, checked across every ordering.** Write a
+  small model of the flags, statuses and retries, and `explore.py` walks every reachable
+  state: exit 0 holds, 10 counterexample with the shortest trace, 11 when a bound stopped
+  the search, which is never reported as holding. `--mermaid` draws the explored graph.
+- **`hindsight` skill: past bug fixes become property tests, proved against history.**
+  `fix-commits.py` lists candidate fixes from one `git log` pass. `verify-history.py`
+  takes a fix out by reverting it on today's code (falling back to its parent commit) and
+  shows the new test fails without the fix and passes with it; "too weak" and "failed for
+  another reason" are their own exit codes.
+- **`moonshot` skill: targets set absurdly high on purpose.** The campaign above
+  `iterate` for 100x-faster or half-the-code goals: an oracle proved able to fail,
+  approaches ordered by ceiling, a plateau rule on a log scale for ratio targets, a
+  counter-metric so the target is not met by cheating, and pauses where a strategy trades
+  away something the user has not agreed to give up. Presets `warp` and `halve`.
 - **Rack packs: the skills as 16 plugins you can switch on one domain at a time.** The
   marketplace now lists `cm-core`, `cm-fleet`, `cm-agent-dev`, `cm-shell`, `cm-project`,
   `cm-quality`, `cm-python`, `cm-frontend`, `cm-php`, `cm-backend`, `cm-data`, `cm-devops`,

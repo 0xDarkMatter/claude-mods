@@ -1,0 +1,107 @@
+---
+name: fineprint
+description: "Find the rules a codebase relies on but never states (this list is never empty, a refund is paid once, these fields change together), check how true each one is, and lock in the true ones as types, constraints, tests or assertions. Triggers on: fineprint, implicit invariants, hidden assumptions, unwritten rules, undocumented contract, prove this always holds, what does this code assume, invariant audit."
+argument-hint: "[scope]"
+license: MIT
+allowed-tools: "Read Write Edit Bash Glob Grep Agent"
+metadata:
+  author: claude-mods
+  related-skills: "statecraft, hindsight, test-engineering, refactor-ops"
+---
+
+# Fineprint
+
+Every codebase runs on terms nobody wrote down: this list is never empty, a refund is paid
+at most once, these two fields change together. They hold until someone who did not know
+about them makes a change. This skill reads the fine print: it writes those rules down,
+tests how true each one is, and turns the true ones into something a machine enforces.
+
+Two siblings start from other evidence and end in the same lock-in step:
+[statecraft](../statecraft/SKILL.md) for rules about state over time, event order or more
+than one actor, and [hindsight](../hindsight/SKILL.md) for rules that past bug fixes
+reveal.
+
+## Hard rules
+
+1. **A label says how strongly a rule was checked, and only that.** A passing test suite
+   is not proof. Sampling is not proof. A check that stopped at a bound is `bounded`,
+   whatever it found up to there.
+2. **Confirm inferred rules before checking them.** Mark every rule `stated` (cite where)
+   or `inferred`. Stop and ask the user about the inferred ones at the top of the ranking:
+   a check of the wrong rule is worse than no check.
+3. **A counterexample is not yet a bug.** Reproduce it as a failing test against the real
+   code. If it cannot be reproduced, the model or the generator is wrong: fix that, say so,
+   check again.
+4. **Never change behaviour to satisfy a rule you inferred.** Lay out both readings: the
+   code is wrong, or the rule was never true and its callers are wrong. The user decides.
+5. **Never weaken a rule, a property or a generator to make a check pass.**
+6. **No application code changes before the lock-in step**, and none without the user's
+   go-ahead. Tests and the skill's own working files are the exception.
+7. **Say what was left out**: what a model omits, how far back the history goes, which
+   candidates were skipped and why.
+
+## Labels
+
+Exactly one per rule, recorded with its evidence.
+
+| Label | Means | Evidence to record |
+|---|---|---|
+| `proven` | A named prover, or the type system with no escape hatch in scope | the tool; for types, that no cast, `any`, `unsafe` or non-null assertion reaches the value |
+| `exhaustive` | Every case of a stated finite domain, or every reachable state of a model | the domain or the state count |
+| `bounded` | Holds up to a stated bound | the bound and what it limits |
+| `sampled` | No counterexample in N generated cases | N, the seed, the generator |
+| `counterexample` | Fails | the minimal case or shortest trace, and the test that replays it |
+| `unchecked` | Not checked | the reason, and what a check would take |
+
+## Procedure
+
+1. **Collect candidates** where the code assumes without enforcing: assertions and guard
+   clauses; comments with must, always, never, assumes, cannot happen; casts and non-null
+   assertions the compiler was told to trust; validation at one boundary that another code
+   path skips; rules enforced in the application but not the database, or the reverse;
+   assumptions about ordering, uniqueness, units, time zones, encodings and ranges; fields
+   that are only meaningful together; error messages and test names, which often state the
+   rule outright. Search patterns per language:
+   [references/check-ladder.md](references/check-ladder.md).
+2. **Write the ledger** at `.fineprint/ledger.csv`: `id, statement, relied_on,
+   enforced_at, source, label, method, evidence`. `source` is `stated` or `inferred`.
+3. **Rank** by what breaks if the rule is false and how many call sites rely on it. Cap
+   the work at the top of the list and say where you stopped. Show it; confirm the
+   inferred ones (hard rule 2).
+4. **Pick the cheapest sufficient check**, first that fits: types that make the violation
+   unwritable; exhaustive enumeration of a small domain; a prover or bounded checker
+   already installed; property-based testing with the repo's own library; a runtime
+   assertion at the point of reliance. Do not add a dependency or install tooling without
+   asking. A rule about state over time, event order or more than one actor goes to
+   statecraft.
+5. **Check and label.**
+
+## Lock in
+
+For rules that hold, encode them where they will survive, strongest form first: a type or
+a constructor that validates; a single transition function or an explicit state type; a
+database constraint; an idempotency key or version check; a kept property test or model
+check in CI; an assertion at the point of reliance. Prefer the strongest form the codebase
+can absorb without a large migration, and list larger migrations as proposals.
+
+For each confirmed counterexample, keep the replay test, propose the smallest change that
+makes the bad state unrepresentable, and wait for the go-ahead.
+
+Property tests in CI: run the saved counterexamples as explicit examples on every push,
+derandomised, so a red build is reproducible; run fresh random seeds on a schedule and
+print the seed. Give both a time budget. [test-engineering](../test-engineering/SKILL.md)
+owns suite cost and gates; [refactor-ops](../refactor-ops/SKILL.md) owns the safe
+mechanics of a lock-in change.
+
+## Report
+
+- Rules found, each `stated` or `inferred`, with its label, method and evidence.
+- Counterexamples, with the minimal case and the test that replays each.
+- What was locked in and how; what remains unchecked and what it would take.
+- Where the ranking was cut off.
+
+## Resources
+
+| Resource | What it owns |
+|---|---|
+| [references/check-ladder.md](references/check-ladder.md) | Search patterns for candidates, the check ladder, when each label is honest |
