@@ -51,7 +51,10 @@ Build both before changing any code, and commit oracle work separately.
   Existing tests are a starting point. Where coverage of the scope is thin, strengthen it
   first: characterisation tests, golden outputs, or a differential test against the
   current implementation. An oracle that cannot fail proves nothing, so break the code on
-  purpose once and watch it go red.
+  purpose once and watch it go red **for the right reason**: confirm the break landed
+  (`git diff --stat` names the file; an edit can exit 0 and change nothing), that the
+  oracle fails on the changed behaviour and not on a setup error, and that reverting
+  restores green.
 
 **Held-out inputs**, when the metric depends on inputs (a benchmark, a workload): split
 them into a working set the loop sees and a held-out set it never does, and report the
@@ -76,6 +79,10 @@ the lowest ceiling.
 A ceiling is an estimate. Label it as one, and replace it with a measurement as early as
 you can: a throwaway spike that shows the approach's best case is worth more than a
 careful guess.
+
+**Write the whole ordered list into `plan.md` before climbing the first hill.** Starting
+on the first idea that comes to mind is how a campaign ends up tuning. Keep the list
+short enough to act on (about five approaches) and note what you left off it and why.
 
 Show the list to the user before starting if any approach hits a pause point above.
 
@@ -157,6 +164,9 @@ Target: remove 50% of the lines in the named scope with no behaviour change.
   single user; code a library or the platform now provides; tests that test nothing.
   Detection patterns are in [refactor-ops](../refactor-ops/SKILL.md) and
   [techdebt](../techdebt/SKILL.md).
+- **Rank before deleting.** Detection tools return far more candidates than a campaign
+  can check. Order them by lines removed against risk, work from the top, and record in
+  the ledger where the list was cut.
 - One deletion per commit. Never delete a test to shrink the count unless the code it
   tests is gone.
 - Anything with unclear ownership or outside callers goes on a list for the user.
