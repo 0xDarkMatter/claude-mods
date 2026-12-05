@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "InstructionsLoaded": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"import os,sys; open(os.environ['DEADWEIGHT_LOG'],'a',encoding='utf-8').write(' '.join(sys.stdin.read().split())+chr(10))\""
+          }
+        ]
+      }
+    ]
+  }
+}

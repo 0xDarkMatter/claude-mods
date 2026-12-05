@@ -41,6 +41,7 @@
         "./fleet-ops",
         "./fleet-worker",
         "./iterate",
+        "./moonshot",
         "./spawn",
         "./sandbox-ops"
       ]
@@ -56,6 +57,7 @@
         "./skill-creator",
         "./auto-skill",
         "./evals-ops",
+        "./deadweight",
         "./setperms",
         "./introspect",
         "./summon"
@@ -106,6 +108,9 @@
         "./debug-ops",
         "./perf-ops",
         "./refactor-ops",
+        "./fineprint",
+        "./statecraft",
+        "./hindsight",
         "./migrate-ops"
       ]
     },
