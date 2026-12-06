@@ -3,7 +3,7 @@
 **Goal**: A centralized repository of custom Claude Code commands, agents, and skills that enhance Claude Code's native capabilities with persistent session state, specialized expert agents, and streamlined workflows.
 
 **Created**: 2025-11-27
-**Last Updated**: 2026-10-14
+**Last Updated**: 2026-12-06
 **Status**: Active Development
 
 > Historical record of what shipped lives in [CHANGELOG.md](../CHANGELOG.md) and the
@@ -111,7 +111,8 @@ Build spec, dogfood findings and the survey behind it:
 - [x] Dogfood: this repo's AGENTS.md from 199 lines / 16,744 chars to 172 / 13,293
       (Installation to README, generic tips dropped, the 2,313-char line split)
 - [ ] Owner pass on this repo's AGENTS.md: answer or rule out the 10 scan candidates the
-      audit lists, and trim Landmines toward the 150-line target
+      audit lists, and trim Landmines toward the 150-line target (224 lines on 2026-12-06,
+      over the 200 ceiling in rules/agentic-quality.md)
 - [ ] Team rollout: a pilot needs the team lead's OK, then repo owners run scan,
       scaffold and audit in their own checkouts. In a repo that deploys on merge, the
       AGENTS.md merge is a deploy and stays the owner's (`rules/deploy-gating.md`)
@@ -138,7 +139,7 @@ Build spec, dogfood findings and the survey behind it:
       debt in `tests/skill-hygiene-baseline.txt`
 - [ ] Decide `build-push.sh` (retired in the docker-ops fold; it defaulted to `:latest`)
       and whether ddev-ops carries `metadata.owns` (it is ported into the team plugin)
-- [ ] Burn the hygiene baseline down: 20 orphan side files, 82 related skills the body
+- [ ] Burn the hygiene baseline down: 20 orphan side files, 76 related skills the body
       never names, 56 `scripts/...` calls relative to the cwd. Fix a line, delete it in
       the same commit
 
@@ -148,7 +149,8 @@ Build spec, dogfood findings and the survey behind it:
 
 - Should output styles be repositioned as "persona kits"? (still natively supported,
   but de-emphasized)
-- Skill description budget at 80+ skills — document `skillOverrides` guidance?
+- ~~Skill description budget at 80+ skills — document `skillOverrides` guidance?~~ Answered:
+  README "Context budget" section and the `cm-*` packs ([PACKS.md](PACKS.md)).
 
 ---
 

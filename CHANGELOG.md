@@ -8,6 +8,13 @@ feature releases live in the README "Recent Updates" section.
 
 ### Added
 
+- **`shadcn-ops` skill: shadcn/ui with the CLI pinned, never `@latest`.** A resolver prefers
+  the project's locked devDependency, then a matching global, then `<pm> dlx shadcn@<pin>`.
+  Third-party registries are treated as untrusted code (view, `--dry-run`, `--diff` before
+  any add). Covers admin dashboards in depth, Base UI vs Radix vs React Aria, Tailwind v4
+  theming, monorepos and registry authoring, with a read-only `shadcn-audit.py` (exit 10 on
+  findings) and a staleness verifier. Facts checked against the 4.23.0 CLI source.
+
 - **`deadweight` skill: find the dead weight in what an agent loads, then prove what can
   go.** `context-inventory.py` sorts every instruction file by scope and load class
   (always, listing, trigger, opened, shadowed), including auto memory, the active output
@@ -411,6 +418,17 @@ feature releases live in the README "Recent Updates" section.
   blocks.
 
 ### Fixed
+
+- **windows-ops `safe-disable-startup.ps1` writes a machine entry's flag to HKLM.** It wrote
+  every StartupApproved flag to HKCU, but Windows' startup UI writes machine entries' flags
+  to HKLM and Explorer was seen honouring those, so entries it "disabled" may have kept
+  starting. Each source now routes to the overlay in its own hive, the status byte is read
+  by its low bit, and a batch with a machine entry is refused unless elevated (exit 5,
+  nothing written; `-WhatIf` previews without admin).
+
+- **adr-ops `adr-touching.py` reads MADR `NNNN-slug.md` records.** It globbed only
+  `ADR-*.md`, so a repo with `docs/adr/0001-slug.md` got "no ADR governs" for every path,
+  and fleetflow's plan-lint ADR check went silently blind there. Both styles now load.
 
 - **sentry-ops `envelope-sink.py listen` refuses a port another process holds, on Windows
   too.** Python's `HTTPServer` sets `SO_REUSEADDR`, and on Windows two sockets that both set
