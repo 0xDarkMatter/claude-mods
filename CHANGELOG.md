@@ -263,6 +263,15 @@ feature releases live in the README "Recent Updates" section.
 
 ### Changed
 
+- **`pre-install-scan` and `worktree-guard` exit before forking on most commands.** Each
+  reads stdin with a bash builtin instead of `$(cat)`, then checks the raw command against a
+  regex built from the words its checks need (`install|add|composer|npm i`;
+  `worktree|clean|add` plus the last path part of `$WORKTREE_ROOT`) and exits before `jq`
+  when none is present. On Windows the old path cost about 25 processes and 1.4-2.5 s per
+  Bash call, and under load ran into the 10 s hook timeout. `worktree-guard` also reads
+  `cwd` and the command in one `jq` call. Guard comments in both say the pre-filter must
+  stay a superset of the checks below it.
+
 - **`fleet-worker` defaults to `glm-5.4`** (was `glm-5.3`), the model z.ai rolled out to Coding
   Plan users on 23 Nov 2026. It was live-verified with a real worker turn before z.ai's docs
   listed it, and the endpoint answers an unknown id with `400 [1211] Unknown Model`, so the
