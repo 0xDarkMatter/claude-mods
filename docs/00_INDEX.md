@@ -33,4 +33,5 @@ One line per doc: what it is and when you'd read it.
 |---|---|
 | `plans/` | Dated build specs for a past or current work wave |
 | `archive/` | Completed-migration records, kept for the reasoning; not current guidance |
+| `screenshots/` | README and skill screenshots |
 | `references/` | Vendored external guides, kept as published (they may disagree with the repo's own rules, which win) |
