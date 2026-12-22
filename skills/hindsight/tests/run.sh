@@ -12,6 +12,7 @@
 #   bash skills/hindsight/tests/run.sh
 set -uo pipefail
 unset WORKTREE_ROOT   # verify-history makes its own scratch worktree under the temp dir
+unset PYTHONDONTWRITEBYTECODE PYTHONPYCACHEPREFIX   # write bytecode as CI does, whatever this machine sets
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fail=0; pass=0
@@ -60,6 +61,9 @@ else
 r="$tmp/repo"; mkdir -p "$r/tests" "$r/docs"
 g() { git -C "$r" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false -c core.autocrlf=false "$@" >/dev/null 2>&1; }
 git init -q -b main "$r" 2>/dev/null || { git init -q "$r"; git -C "$r" checkout -q -b main; }
+# The in-place runs leave __pycache__ here. Without this, a later `add -A` commits it, the
+# next run rewrites the .pyc, and the clean-tree checks blame the revert (red in CI only).
+printf '__pycache__/\n' >> "$r/.git/info/exclude"
 printf 'def total(cart):\n    return sum(cart) / len(cart) * len(cart)\n' > "$r/cart.py"
 printf 'notes\n' > "$r/docs/notes.md"
 g add -A; g commit -m "feat: Add cart total"

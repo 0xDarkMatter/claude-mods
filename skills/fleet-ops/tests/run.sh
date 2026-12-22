@@ -566,9 +566,11 @@ done
 [ -f "$DREPO/.claude/fleet/landing" ] && ok "daemon marks the lane it is landing" \
   || no "no landing marker while the gate runs"
 STOP_OUT="$SB/stop-midland.out"
-bash "$FLEET" stop >"$STOP_OUT" 2>&1 & STOPPID=$!
-sleep 7   # past the 5s grace that used to end in SIGKILL
-kill -0 "$DPID" 2>/dev/null && ok "daemon survives fleet stop's 5s grace while its gate runs" \
+# A 20s grace, so a loaded machine has time to unwind the daemon AFTER the land (5s did not,
+# 2026-12-22). The sleep must outlast it, or a grace clock that runs mid-land goes unseen.
+FLEET_STOP_GRACE_SECS=20 bash "$FLEET" stop >"$STOP_OUT" 2>&1 & STOPPID=$!
+sleep 27
+kill -0 "$DPID" 2>/dev/null && ok "daemon survives fleet stop's grace while its gate runs" \
   || no "fleet stop killed the daemon mid-gate"
 kill -0 "$STOPPID" 2>/dev/null && ok "fleet stop keeps waiting while the land is in flight" \
   || no "fleet stop returned with the land still in flight"
