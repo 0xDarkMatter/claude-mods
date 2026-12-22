@@ -183,14 +183,22 @@ Install modern CLI tools (fd, rg, bat, etc.) for better performance:
 
 ## Recent Updates
 
+**v3.10.0** (December 2026)
+- 🧩 **Rack packs** - the skills as 16 plugins (`cm-core`, `cm-python`, `cm-frontend`, `cm-php` and so on), so a folder can switch on one domain instead of all of them. The whole-repo plugin and the script install are unchanged. Membership and listing cost: [docs/PACKS.md](docs/PACKS.md).
+- 🧪 **`test-engineering` skill** - tests that earn their CI seconds: each one proved able to fail against a planted mutant, the ones that catch nothing pruned with evidence, slow suites profiled and gated. **Replaces `testgen` and `testing-ops`**; `/testgen` works for this release only.
+- 🔎 **Five skills for what the code doesn't say** - `deadweight` finds agent instructions that can go, `fineprint` the rules a codebase relies on but never states, `statecraft` hidden state machines, `hindsight` turns past fixes into property tests, and `moonshot` chases targets set absurdly high on purpose.
+- 🔌 **Four skills for the tools around the code** - `linear-ops` (Linear over MCP or GraphQL, with agents in it), `sentry-ops` (send only what you decided to send), `sandbox-ops` (rented cloud boxes without leaks) and `shadcn-ops` (shadcn/ui with the CLI pinned).
+- 🔐 **Trust checks** - a hook asks before a command turns TLS verification off, `ca-trust-ops` checks a machine against a certificate-authority distrust event, and the 7-day dependency cooldown gains an evidence-based exception for security releases.
+- 🚦 **`/conduct` and `fleet queue`** - the coordinator's landing ritual as a command: reviewed lanes land one at a time, each merge audited before it happens.
+
+<details>
+<summary><b>Earlier releases (v3.4.0 - v3.9.0)</b></summary>
+
 **v3.9.0** (October 2026)
 - 🐳 **Docker family, rebuilt** - `docker-ops` now covers Docker on your machine as well as in your repo: a Dockerfile and Compose auditor that carries hadolint, Trivy and Checkov IDs, a read-only doctor for Docker Desktop, OrbStack, Colima, Podman and Rancher, and verifiers for image tags and fast-moving facts. `container-orchestration` is now `kubernetes-ops` (Gateway API, Helm 4), and `windows-ops` gained a WSL reference.
 - 🐘 **`ddev-ops` skill** - DDEV fails quietly: a default that moved under an unpinned project, a key it ignores, one developer's setting committed for the whole team. `audit-ddev-config.py` runs 26 checks at `file:line`, from the commonest in a read of 36 agency repos (a shadowed `craft` command, committed router ports, host SSH-agent forwarding) to what an agent should know before it runs `ddev`: host commands, `exec-host` hooks, Docker-socket and home mounts.
 - 📦 **`package-manager-ops` skill** - npm, Yarn, pnpm, Bun and Composer as a site actually uses them: one lockfile, `npm ci` and `composer install` in CI and deploy, Node and PHP pins that agree with DDEV. `pm-audit` reads the repo and its CI and deploy configs for conflicting lockfiles, end-of-life pins, unpinned npx and committed registry tokens.
 - 📝 **AGENTS.md, end to end, in `repo-doctor`** - entry docs drafted from facts that cite their source: `scaffold` writes root and nested AGENTS.md and an ARCHITECTURE.md, `audit --diff` proposes a reviewable patch, `explain` lists what nine coding agents load for a folder, and `survey --org` reads a whole GitHub org without cloning. The fact behind half of it: Claude Code reads AGENTS.md only when no CLAUDE.md exists.
-
-<details>
-<summary><b>Earlier releases (v3.3.0 - v3.8.0)</b></summary>
 
 **v3.8.0** (August 2026)
 - ♿ **`a11y-ops` skill** - accessibility as a dated legal requirement, not a quality preference. Carries the standards-and-law map (EAA supervision live since June, **ADA Title II deadlines extended to April 2027/2028** - most published advice still quotes the old dates), a four-pass audit workflow built around the fact that automated tooling finds only ~30-40% of WCAG failures, and `scan-a11y.py` as a static pre-flight with an exit-10 CI signal.
@@ -217,9 +225,6 @@ Install modern CLI tools (fd, rg, bat, etc.) for better performance:
 
 **v3.4.0** (June 2026)
 - 📊 **`r-ops` skill** — the set's first data-science skill: a tidyverse-first, current-best-practice reference for modern R (2024+). `SKILL.md` routes an import → tidy → transform → visualize → model → communicate workflow across **9 reference files (~115 KB)** — tidyverse-core, import-io, strings-dates-factors, visualization, iteration-functional, modeling-stats, data-table, time-series, workflow-tooling. Leads with current idioms (native `|>`, dplyr `.by=`, the `\(x)` lambda, `across()`, `list_rbind`, `slice_*`, tidymodels, the tidyverts `tsibble`/`fable` stack, Quarto + renv) and names base R / `data.table` where they win. Ships a 43-assertion offline self-test plus a `check-r-facts.py` §7 staleness verifier (`--offline` asserts every catalogued CRAN package is still named in the prose and the currency note carries a year; `--live` resolves each package on CRAN) so the modern-stack claim is **machine-enforced, not asserted**. Salvaged and freshened from the stale stacked PR #6 (which also duplicated the already-shipped supply-chain-defense), re-landed clean off current `main`.
-
-**v3.3.0** (June 2026)
-- 🔁 **`loop-ops` skill** — the *outer-loop* design discipline: how to design and **safely** run scheduled, autonomous agent loops — the orchestration layer above [`iterate`](skills/iterate/) (which drives a single inner run). Its backbone is a **graduated-autonomy risk ladder** (L1 report → L2 assisted → L3 unattended) mapped onto Claude Code's *actual* permission model, so a loop only ever gets the authority it has earned — anchored by the rule that **a scheduler invokes `claude -p`, never a session spawning ungated children**. Ships a **13-pattern morphology** — `trigger` (cadence · event-driven Channels · `/goal` run-to-completion) × `posture` (L1–L3) × `locus` (connector→cloud routine · local→Desktop task) — plus a STATE/run-log/budget spine, multi-loop coordination, and a kill switch. Three tools do the work: **`loop-scaffold`** seeds a near-ready loop, **`loop-check`** refuses a green light on an unbounded scope / missing gate / undefined escalation, and **`loop-estimate`** gives caching-aware cost/month before you commit to a cadence. Composes `fleet-worker` (spawn) and `fleet-ops` (land).
 
 </details>
 

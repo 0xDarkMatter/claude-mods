@@ -711,6 +711,16 @@ __fy_help="$(printf '%s\n' "$__fy_code" | grep -cE 'bash \.github/scripts/freshn
 if [ "$__fy_live" -gt 0 ] && [ "$__fy_live" -eq "$__fy_help" ]; then
     pass "$__fy: one helper call per live check ($__fy_live)"
 else bad "$__fy: $__fy_help helper calls for $__fy_live live checks - want one each"; fi
+# GitHub skips every step after a failed one, so without this condition the first
+# drift hides all the rest (loop-ops' did, for weeks). One per helper call.
+__fy_skip="$(printf '%s\n' "$__fy_code" | awk '
+    /^      - / { if (call && !always) print name; name = $0; call = 0; always = 0 }
+    /^        if: \$\{\{ !cancelled\(\) \}\}/ { always = 1 }
+    /freshness-step\.sh / { call = 1 }
+    END { if (call && !always) print name }' | sed 's/^ *- name: *//' | paste -sd ';' -)"
+if [ -n "$__fy_skip" ]; then
+    bad "$__fy skips these checks once an earlier one fails - add 'if: \${{ !cancelled() }}': $__fy_skip"
+else pass "$__fy: a failed check never skips the ones after it"; fi
 
 echo "== freshness workflow: every live verifier is on the weekly schedule"
 # A --live mode only catches drift if freshness.yml runs it. Eight skills once

@@ -34,7 +34,7 @@ constraints instead of assuming a local `claude -p`.
 # Create .loops/pr-watch/ with config + STATE.md + run-log.md + run.md from templates:
 bash scripts/loop-scaffold.sh --name pr-watch --pattern pr-watch --tier L1
 
-# A connector-driven loop bound for a cloud routine (>=1h floor, no permission mode):
+# A connector-driven loop bound for a cloud routine (>=1h floor, no permission-mode choice):
 bash scripts/loop-scaffold.sh --name digest --pattern digest --host cloud-routine --cadence 1h
 
 # Custom dir + cadence, preview without writing:
@@ -75,7 +75,7 @@ the kill-switch sentinel's parent dir exists.
 **It is host-aware.** `host:` changes what "will it run" even means, so the doctor checks
 against the declared surface: a `cloud-routine` faster than its 1-hour floor is rejected at
 creation; a routine with no named repos/environment/connector boundary has no gate at all
-(it has no permission mode either, so demanding one there would be a false finding); a
+(you cannot choose its permission mode either, so demanding one there would be a false finding); a
 `session-cron` host at L2+ can't run unattended and is called a predicted failure; and
 `--live` is **skipped, not passed**, for a cloud routine — this machine's PATH says nothing
 about a fresh cloud clone, and a green check there would be false confidence.

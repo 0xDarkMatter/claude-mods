@@ -7,9 +7,9 @@
 #
 # HOST-AWARE. Since native scheduling landed, "where it launches" is a real
 # variable, so the config's optional `host:` selects which constraints apply - a
-# cloud routine has NO permission mode and a >=1h floor, and this machine's PATH
+# cloud routine has NO permission-mode choice and a >=1h floor, and this machine's PATH
 # says nothing about it; a session-cron host cannot run unattended at all.
-# Verified surface + limits: references/native-scheduling.md (2026-08-30).
+# Verified surface + limits: references/native-scheduling.md (2026-12-22).
 # Modeled on fleet-worker/scripts/fleet-doctor.sh.
 #
 # Usage:   loop-doctor.sh [--offline|--live] [--json] [-q] <loop.config.yaml>
@@ -153,7 +153,7 @@ cadence_minutes() {
 CAD_MIN="$(cadence_minutes "$CADENCE" 2>/dev/null)"
 
 # Host coherence. `host:` names where ticks execute; each surface has different hard
-# limits (references/native-scheduling.md, verified 2026-08-30).
+# limits (references/native-scheduling.md, verified 2026-12-22).
 case "$HOST" in
   local|external|desktop-task|cloud-routine|session-cron) row ok "host" "$HOST" ;;
   *) row bad "host" "unknown host '$HOST' - use local|session-cron|desktop-task|cloud-routine|external" ;;
@@ -162,12 +162,12 @@ esac
 case "$HOST" in
   session-cron)
     # /loop + CronCreate are session-scoped: they need an open, idle session and every
-    # recurring job self-deletes 7 days after creation. Fine for L1 supervised polling;
+    # recurring job self-deletes 30 days after creation. Fine for L1 supervised polling;
     # it cannot host an unattended loop, which is what L2+ means.
     if [[ "$is_l2plus" -eq 1 ]]; then
-      row bad "host/tier" "session-cron can't run unattended ($TIER) - needs an open idle session and expires after 7 days; use desktop-task or external"
+      row bad "host/tier" "session-cron can't run unattended ($TIER) - needs an open idle session and expires after 30 days; use desktop-task or external"
     else
-      row warn "host/tier" "session-cron is supervised-only: open idle session, 7-day expiry, no catch-up for missed fires"
+      row warn "host/tier" "session-cron is supervised-only: open idle session, 30-day expiry, no catch-up for missed fires"
     fi
     ;;
   desktop-task)
@@ -195,7 +195,7 @@ case "$HOST" in
     if printf '%s %s' "$ESCAL" "$(cfg_list_items scope | tr '\n' ' ')" | grep -Eqi 'connectors?\b|environment|network access|repositor'; then
       row ok "boundary" "cloud-routine boundary names repos/environment/connectors"
     else
-      row bad "boundary" "cloud-routine has NO permission mode - the boundary must be repos + environment network policy + connectors (ALL connectors attach by default); name it in scope/escalation"
+      row bad "boundary" "cloud-routine has no permission mode you can set - the boundary must be repos + environment network policy + connectors (ALL connectors attach by default); name it in scope/escalation"
     fi
     ;;
 esac
@@ -204,7 +204,7 @@ esac
 # so requiring one there would be a false finding - the boundary check above replaces it.
 if [[ "$HOST" == "cloud-routine" ]]; then
   if [[ -n "$PMODE" ]]; then
-    row warn "permission_mode" "'$PMODE' is ignored by cloud routines (they run autonomously, no approval prompts)"
+    row warn "permission_mode" "'$PMODE' is ignored by cloud routines (runs start in auto mode; you cannot choose)"
   else
     row ok "permission_mode" "n/a for cloud-routine"
   fi

@@ -6,6 +6,15 @@ All notable changes to claude-mods are documented here. Format follows
 feature releases live in the README "Recent Updates" section.
 ## [Unreleased]
 
+## [3.10.0] - 2026-12-22
+
+Ten new skills, the skills split into 16 packs you can switch on one at a time, testing
+rebuilt around proof that a test can fail, and guards for TLS verification and tool loops.
+
+Two changes need action. **`testgen` and `testing-ops` are now `test-engineering`**: the
+installers remove the old copies, and `/testgen` keeps working for this release only.
+**`pm-audit --json` now emits `pm-audit/v2`**, where `fix` is an object instead of a string.
+
 ### Added
 
 - **`shadcn-ops` skill: shadcn/ui with the CLI pinned, never `@latest`.** A resolver prefers
@@ -141,10 +150,13 @@ feature releases live in the README "Recent Updates" section.
   a 13-repo survey: suites that were all green killed 74% of authored mutants, and 20 of 20
   behaviours a blind reviewer predicted were untested survived. Every new script check was
   watched failing against a planted mutant before it was kept.
+
 - **`test-review-agent`**: blind, read-only (Read, Grep, Glob) test-suite reviewer, spawned by
   test-engineering's audit, prune and triage modes.
+
 - **`security-ops`: optional discovery companion**: `cloudflare/security-audit-skill`,
   referenced at a pinned, reviewed commit rather than vendored.
+
 - **`sentry-ops`: Sentry error reporting that sends only what you decided.** SDK choice by
   runtime, with Astro on Cloudflare Workers as the worked case, and each onboarding default
   treated as a cost, privacy or performance decision. Sentry's v11 removed `sendDefaultPii`, so
@@ -153,6 +165,7 @@ feature releases live in the README "Recent Updates" section.
   listener with a byte-level leak check, for proving a setup without traffic to Sentry), and a
   staleness verifier whose `--live` mode trips when the SDK gains a `dataCollection` category
   the baseline doesn't turn off. Every claim is labelled measured, code, docs, inferred or open.
+
 - **`sandbox-ops`: hosted cloud sandboxes, with boat.dev in depth.** One skill for running
   work on rented boxes without leaking them, losing work or leaking keys. boat.dev, the
   provider in production use, keeps its full profile from fleetflow's host driver and a
@@ -169,6 +182,7 @@ feature releases live in the README "Recent Updates" section.
     `pipefail`, `printf | grep -q` failed on a long list. It also runs on macOS's bash
     3.2, and a box that `list --all` shows counts as present even when `info` never
     answered.
+
 - **A tool loop guard (opt-in).** `hooks/tool-loop-guard.sh` moves Factory Droid 1.0's
   loop rule into the harness. The 3rd identical tool call in a row gets a nudge, and the
   6th is denied. A call is identical when its input and its result both match the last
@@ -178,6 +192,7 @@ feature releases live in the README "Recent Updates" section.
   the user's choice to turn on. `tests/hooks.sh` covers the nudge, the deny, a changing
   poll, separate sessions and pruning, and each case fails against a broken copy of the
   hook.
+
 - **`ca-trust-ops`: check a machine against a CA distrust event.** A read-only checker for
   macOS, Linux and WSL (`check-ca-trust.sh`, bash 3.2) and Windows (`check-ca-trust.ps1`,
   PowerShell 5.1 and 7) reports, per client and per CA bundle, whether the machine still
@@ -315,6 +330,7 @@ feature releases live in the README "Recent Updates" section.
   `claude-code-ops` now use the current docs: `skillListingMaxDescChars` replaces
   `maxSkillDescriptionChars`, plugin skills sit outside `skillOverrides`, and a skill with no
   description may be `"name-only"` rather than over budget.
+
 - **BREAKING: `testgen` and `testing-ops` are merged into `test-engineering`.** `/testgen`
   survives for one release as a command alias for `/test-engineering write`; installers remove
   the old skill directories. `coverage-check.sh` is now report-only by default (`--threshold`
@@ -332,6 +348,7 @@ feature releases live in the README "Recent Updates" section.
   `just check-changed [base]` runs only the gates and suites covering what changed
   (`tests/changed-map.tsv`), four at a time, with shared or unmapped paths running
   everything. `just check` is still the landing gate.
+
 - **fleet-ops: far fewer processes on Git Bash.** The self-test took 37 minutes and started
   126,000 processes, because every `$(...)`, pipe stage and `head`/`awk`/`tr` is a Windows
   process. `fleet.sh`, `sweep.sh`, `sessions.sh` and the shared `_lib/term.sh` now do their
@@ -395,6 +412,10 @@ feature releases live in the README "Recent Updates" section.
   (fleet-doctor and loop-doctor check the local machine, not shipped facts); it also fails a
   stale exemption and a step naming a script no longer on disk.
 
+- **CI does less work on a pull request.** A new push cancels the superseded run, jobs have
+  timeouts, and a PR runs only the checks covering what it changed. Every commit on `main`
+  still gets the full sweep.
+
 - **mcp-ops teaches the v2 MCP ecosystem.** Spec revision 2026-07-28 (sessionless requests,
   `server/discover`, no server-to-client requests), the Python SDK 2.x (`FastMCP` renamed
   `MCPServer`, transport settings on `run()`, `ToolError` vs `MCPError`), FastMCP 4, and the
@@ -427,6 +448,21 @@ feature releases live in the README "Recent Updates" section.
   blocks.
 
 ### Fixed
+
+- **loop-ops states the current native scheduling limits.** A recurring `/loop` or
+  `CronCreate` task now expires after 30 days, not 7 (Claude Code v2.1.330). Cloud scheduled
+  tasks start in auto mode and can wait on a permission prompt, where the skill said they had
+  no permission mode and never prompted. Their `claude/` branch prefix is a default, not a push
+  gate, so protect `main` on GitHub. Run caps are hourly, not daily. Checked against the docs
+  on 2026-12-22.
+
+- **One stale fact no longer hides the rest of the weekly Freshness job.** GitHub skips the
+  steps after a failed one, so the first drift stopped every check below it. Each check now
+  runs whatever came before, the job still fails if any did, and `tests/check-resources.sh`
+  fails a PR that adds a step without the condition.
+
+- **repo-doctor's live checks match Claude Code's reworded memory docs.** The facts about
+  what loads at launch still hold; only the pages' phrasing moved.
 
 - **windows-ops `safe-disable-startup.ps1` writes a machine entry's flag to HKLM.** It wrote
   every StartupApproved flag to HKCU, but Windows' startup UI writes machine entries' flags
@@ -598,6 +634,7 @@ feature releases live in the README "Recent Updates" section.
   (window `FLEET_SESSION_NAMED_DAYS`, 7; the session running prune is exempt). Both came from
   a zero-commit lane that read SAFE / REMOVE while its session waited on its EnterWorktree
   prompt.
+
 - **mapbox-ops no longer says a data-driven `icon-offset` is ignored.** `markers.md` and
   SKILL.md's third gotcha said GL JS v3 silently drops a `["get", …]` or `["case", …]`
   offset. The style spec marks `icon-offset` data-driven (since GL JS 0.29.0), and a
@@ -2826,7 +2863,8 @@ underneath them.
   agents, Python skill family, tech-debt scanner, modern CLI toolkit, validation
   suite
 
-[Unreleased]: https://github.com/0xDarkMatter/claude-mods/compare/v3.9.0...HEAD
+[Unreleased]: https://github.com/0xDarkMatter/claude-mods/compare/v3.10.0...HEAD
+[3.10.0]: https://github.com/0xDarkMatter/claude-mods/compare/v3.9.0...v3.10.0
 [3.9.0]: https://github.com/0xDarkMatter/claude-mods/compare/v3.8.0...v3.9.0
 [3.8.0]: https://github.com/0xDarkMatter/claude-mods/compare/v3.7.0...v3.8.0
 [3.7.0]: https://github.com/0xDarkMatter/claude-mods/compare/v3.6.0...v3.7.0

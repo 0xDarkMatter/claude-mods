@@ -13,7 +13,7 @@ them - and they are exactly the kind of fact that rots invisibly
       scripts/loop-doctor.sh (its case arms), references/native-scheduling.md
     * native-scheduling.md carries its "Verified <date>" stamp
     * every load-bearing limit loop-doctor enforces is still stated in the prose
-      (the 1-hour cloud floor, the 7-day session-cron expiry)
+      (the 1-hour cloud floor, the 30-day session-cron expiry)
   --live (scheduled freshness.yml, never a PR gate): fetch the three upstream doc
     pages and check the numbers we encode still appear in them. A changed number
     upstream is real drift; an unreachable docs host is advisory, not a failure.
@@ -58,16 +58,17 @@ HOSTS = {"local", "session-cron", "desktop-task", "cloud-routine", "external"}
 # them. (needle, where it must appear, why it matters)
 LIMITS = [
     ("1 hour", "cloud-routine minimum interval"),
-    ("7 days", "session-cron recurring-task expiry"),
+    ("30 days", "session-cron recurring-task expiry"),
 ]
 
 # Live checks: (url, [(needle, label)]). Needles are the published numbers we encode.
 LIVE_PAGES = [
     ("https://code.claude.com/docs/en/routines", [
-        ("minimum interval is one hour", "cloud routine >=1h floor"),
+        ("more often than once per hour are rejected", "cloud routine >=1h floor"),
+        ("a classifier model allows or blocks actions", "cloud routine starts in auto mode"),
     ]),
     ("https://code.claude.com/docs/en/scheduled-tasks", [
-        ("expire 7 days", "session-cron 7-day expiry"),
+        ("expires 30 days after you create it", "session-cron 30-day expiry"),
         ("50 scheduled tasks", "50-task-per-session cap"),
     ]),
     ("https://code.claude.com/docs/en/desktop-scheduled-tasks", [

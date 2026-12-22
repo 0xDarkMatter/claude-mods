@@ -265,7 +265,7 @@ expect_has "doctor json schema" "claude-mods.loop-ops.doctor/v1" "$out"
 
 # ── loop-doctor: host-aware checks (native scheduling) ─────────────────────────
 # Each native host has different hard limits, so "will it run" depends on `host:`.
-# Facts asserted here are verified against the live tool schemas + docs (2026-08-30)
+# Facts asserted here are verified against the live tool schemas + docs (2026-12-22)
 # and written up in references/native-scheduling.md - if a limit changes upstream,
 # these are the assertions that should fail first.
 echo "-- loop-doctor (host-aware) --"
@@ -284,7 +284,7 @@ out="$(bash "$DOCTOR" --offline "$SB/cloud.yaml" 2>/dev/null)"; rc=$?
 expect_exit "cloud-routine sub-hour cadence -> 10" 10 "$rc"
 expect_has  "names the 1-hour floor" "1 hour" "$out"
 
-# cloud-routine has NO permission mode, so the boundary must be named instead
+# cloud-routine has no permission-mode choice, so the boundary must be named instead
 # (repos + environment network policy + connectors). Absent -> a finding.
 sed 's|^cadence: 10m|cadence: 1h|' "$SB/cloud.yaml" > "$SB/cloud-1h.yaml"
 out="$(bash "$DOCTOR" --offline "$SB/cloud-1h.yaml" 2>/dev/null)"; rc=$?
@@ -306,11 +306,11 @@ out="$(bash "$DOCTOR" --live "$SB/cloud-live.yaml" 2>/dev/null)"; rc=$?
 expect_exit "cloud-routine --live does not fail on local PATH -> 0" 0 "$rc"
 expect_has  "cloud-routine --live is explicitly skipped" "skipped" "$out"
 
-# session-cron (/loop + CronCreate) is session-scoped with a 7-day expiry: L1 only.
+# session-cron (/loop + CronCreate) is session-scoped with a 30-day expiry: L1 only.
 sed 's|^host: cloud-routine|host: session-cron|' "$SB/cloud-ok.yaml" > "$SB/sess-l1.yaml"
 bash "$DOCTOR" --offline "$SB/sess-l1.yaml" >/dev/null 2>&1; expect_exit "session-cron at L1 -> 0 (warns only)" 0 $?
 out="$(bash "$DOCTOR" --offline "$SB/sess-l1.yaml" 2>/dev/null)"
-expect_has "session-cron L1 warns about the 7-day expiry" "7-day expiry" "$out"
+expect_has "session-cron L1 warns about the 30-day expiry" "30-day expiry" "$out"
 # same host at L2 = unattended, which it cannot do
 { sed 's|^tier: L1|tier: L2|' "$SB/sess-l1.yaml"; printf 'verify: "true"\nguard: "true"\nworktree: true\nland_via: fleet-ops\n'; } > "$SB/sess-l2.yaml"
 out="$(bash "$DOCTOR" --offline "$SB/sess-l2.yaml" 2>/dev/null)"; rc=$?
@@ -475,7 +475,7 @@ out="$("$PYTHON" "$NATIVE_CHK" --offline --skill "$SB/drift" 2>/dev/null)"; rc=$
 expect_exit "host vocabulary drift -> 10" 10 "$rc"
 expect_has  "names the drifted source" "native-scheduling.md" "$out"
 # A reference that loses its date stamp is drift too - undated is how a doc rots.
-sed 's|\*\*Verified 2026-08-30\*\*|Verified recently|' "$SKILL/references/native-scheduling.md" > "$SB/drift/references/native-scheduling.md"
+sed 's|\*\*Verified 2026-12-22\*\*|Verified recently|' "$SKILL/references/native-scheduling.md" > "$SB/drift/references/native-scheduling.md"
 "$PYTHON" "$NATIVE_CHK" --offline --skill "$SB/drift" >/dev/null 2>&1; expect_exit "missing date stamp -> 10" 10 $?
 
 # ── docs: the native-scheduling reference must exist AND be cited ──────────
@@ -489,7 +489,7 @@ expect_has "SKILL.md cites native-scheduling.md" "references/native-scheduling.m
 expect_has "claude-code-loops.md cites native-scheduling.md" "native-scheduling.md" "$(cat "$SKILL/references/claude-code-loops.md")"
 # The reference is a claim about a fast-moving external surface, so it must carry the
 # date it was verified - an undated table is how a scheduling doc rots invisibly.
-expect_has "native-scheduling.md is date-stamped" "Verified 2026-08-30" "$(cat "$NATIVE")"
+expect_has "native-scheduling.md is date-stamped" "Verified 2026-12-22" "$(cat "$NATIVE")"
 # Each host named by the config template must be documented in the reference.
 for h in session-cron desktop-task cloud-routine; do
   expect_has "reference documents host '$h'" "$h" "$(cat "$NATIVE")"

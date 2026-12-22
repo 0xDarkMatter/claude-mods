@@ -20,11 +20,11 @@ cadence: 1h                  # 10m | 1h | 6h | 1d, or a cron string ("*/10 * * *
 host: local                  # where ticks execute — decides which constraints apply:
                              #   local          generic local run (default; no host checks)
                              #   session-cron   /loop + CronCreate — L1 only: needs an open
-                             #                  idle session, 7-day expiry, ≥1 min
+                             #                  idle session, 30-day expiry, ≥1 min
                              #   desktop-task   scheduled-tasks MCP — durable, local files,
                              #                  per-task permission mode, ≥1 min
-                             #   cloud-routine  /schedule Routines — no local files, NO
-                             #                  permission mode, ≥1 hour
+                             #   cloud-routine  /schedule Routines — no local files, no
+                             #                  permission-mode choice, ≥1 hour
                              #   external       cron / Task Scheduler / systemd → loop-run.sh
                              # Full semantics: references/native-scheduling.md
 

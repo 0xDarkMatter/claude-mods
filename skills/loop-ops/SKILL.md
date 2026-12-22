@@ -21,10 +21,10 @@ This is the **outer loop** above a single agent run, the twin of [`iterate`](../
 
 Claude Code now ships the *cadence* half natively. **Do not hand-roll a scheduler** — pick
 a native host, declare it as `host:` in the config, and spend the discipline where the
-primitives leave a hole. Verified surface, parameters and limits (2026-08-30):
+primitives leave a hole. Verified surface, parameters and limits (2026-12-22):
 [references/native-scheduling.md](references/native-scheduling.md).
 
-`/loop` (session-scoped, 7-day expiry, L1 only) · Desktop scheduled tasks (durable local, worktree toggle off by default) · cloud routines (machine-off, 1 h floor, no permission mode, every connector attached) · `/goal` (a completion gate, not a cadence). Gives vs lacks: [references/native-primitives-at-a-glance.md](references/native-primitives-at-a-glance.md).
+`/loop` (session-scoped, 30-day expiry, L1 only) · Desktop scheduled tasks (durable local, worktree toggle off by default) · cloud routines (machine-off, 1 h floor, no permission-mode choice, every connector attached) · `/goal` (a completion gate, not a cadence). Gives vs lacks: [references/native-primitives-at-a-glance.md](references/native-primitives-at-a-glance.md).
 
 What **none** of them provide — and what this skill is for: a **state spine** that survives
 ticks, a **token budget**, a **verify gate** you can trust, an **escalation rule**, and the
@@ -100,8 +100,8 @@ isolate* fork in [references/risk-tiers.md](references/risk-tiers.md).
 | **L3 Unattended** | autonomous land within a denylist | `bypassPermissions` **in an isolated container only** | commit/merge allowlisted classes | the loop itself, inside its boundary |
 
 **The host is part of the tier.** `session-cron` (`/loop` + `CronCreate`) cannot host L2+
-at all: it needs an open idle session and every recurring job expires after 7 days.
-`cloud-routine` has *no permission mode*, so its tier is expressed as repos + environment
+at all: it needs an open idle session and every recurring job expires after 30 days.
+`cloud-routine` offers *no permission-mode choice* (runs start in auto mode), so its tier is expressed as repos + environment
 network policy + connectors instead — which means a routine is effectively autonomous the
 moment it is created, and the L1 posture has to come from the prompt being read-only.
 `loop-doctor` enforces both. Details: [references/native-scheduling.md](references/native-scheduling.md).
@@ -130,7 +130,7 @@ Code's classifier tiers. Bake these into the config's `escalation:` field:
 - **Scope the tools, not just the mode.** Allowlist exactly the tools/MCP connectors the
   job needs (read-only at L1); keep `gh pr merge` out and `land_via: fleet-ops` in. Full
   connector/MCP-scope discipline + the auto-merge guard: [references/risk-tiers.md](references/risk-tiers.md).
-  On a **cloud routine this is the whole gate** — there is no permission mode, and every
+  On a **cloud routine this is the whole gate** — you cannot set a permission mode, and every
   connected connector is attached by default with full write access. Prune them.
 - **A task that reschedules itself is self-modification.** The `scheduled-tasks` MCP lets a
   running task call `update_scheduled_task` on its own schedule or prompt. Useful, and on
@@ -227,7 +227,7 @@ A complete, audit- and doctor-clean L1 loop ships at [assets/examples/pr-watch/]
 The incident-shaped catalog — symptom → mechanism → the control that catches each — is
 [references/failure-modes.md](references/failure-modes.md) (runaway budget, the 3am-dead
 loop, cache-cold, force-push, ungated-child spawn, colliding loops, silent-stop,
-gate reward-hacking, and the native-host trio — the **expired** 7-day loop, the
+gate reward-hacking, and the native-host trio — the **expired** 30-day loop, the
 **over-connected** routine, the **stalled/skipped** Desktop task). The headline ones:
 
 - **Routing around the gate.** Wrapping `claude -p --permission-mode bypassPermissions`
@@ -239,11 +239,11 @@ gate reward-hacking, and the native-host trio — the **expired** 7-day loop, th
   invokes `claude -p` is the authorizer. See [references/risk-tiers.md](references/risk-tiers.md) §"enumerate vs isolate".
 - **No gate.** A loop whose `verify:` is empty is not a loop, it's an unsupervised typer.
   `loop-check` errors on it. Nor is a *green run status* a gate: on a cloud routine green
-  means "the session started and exited without an infrastructure error", never that the
-  task succeeded. Grade the work, not the process.
+  means the session ended without a reported failure, never that the task
+  succeeded. Grade the work, not the process.
 - **Assuming the native host gave you a boundary.** It gave you a cadence. A Desktop task's
-  worktree toggle is off by default; a cloud routine has no permission mode and attaches
-  every connector; `/loop` evaporates after 7 days. Each is a default that reads as safe
+  worktree toggle is off by default; a cloud routine picks its own permission mode and attaches
+  every connector; `/loop` evaporates after 30 days. Each is a default that reads as safe
   and isn't.
 - **Unbounded scope.** `scope: "*"` means "may touch anything" — the audit rejects it.
 - **No kill switch / no budget.** A loop you can't stop, or whose spend you didn't

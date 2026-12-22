@@ -15,6 +15,10 @@ name: Freshness (live drift checks)
 # here: tests/check-resources.sh fails the PR otherwise. Keep the verifier's path
 # on the `-- <cmd>` line itself. A deliberate exclusion goes in that script's
 # __fv_exempt list, with its reason.
+#
+# Every verifier step carries `if: ${{ !cancelled() }}`: without it the first drift
+# skips every step below it, so one stale fact hid a dozen others for weeks. The job still
+# fails when any step does. tests/check-resources.sh fails the PR if a step lacks it.
 
 on:
   schedule:
@@ -36,6 +40,7 @@ jobs:
           python-version: "3.x"
 
       - name: Model table vs live Models API
+        if: ${{ !cancelled() }}
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
@@ -45,6 +50,7 @@ jobs:
             -- python skills/claude-api-ops/scripts/check-model-table.py --live
 
       - name: ffmpeg-ops docs vs an installed ffmpeg
+        if: ${{ !cancelled() }}
         run: |
           # An apt failure leaves ffmpeg absent, which the verifier reports as exit 7:
           # a mirror blip is UNAVAILABLE, not drift, so warn here instead of failing.
@@ -65,6 +71,7 @@ jobs:
           deno-version: v2.x
 
       - name: ytdlp-ops version age + extractor smoke test
+        if: ${{ !cancelled() }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -78,6 +85,7 @@ jobs:
             -- bash skills/ytdlp-ops/scripts/check-ytdlp-version.sh --live
 
       - name: mapbox-ops facts vs live (style URLs + GL JS major)
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name mapbox-ops \
             --drift "mapbox-ops drift — a third-party style URL 404'd or GL JS shipped a major past v3" \
@@ -85,6 +93,7 @@ jobs:
             -- python skills/mapbox-ops/scripts/check-mapbox-facts.py --live
 
       - name: typescript-ops packages vs npm registry (typescript/zod/valibot majors)
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name typescript-ops \
             --drift "typescript-ops drift — a package's latest npm major moved past the documented major" \
@@ -92,6 +101,7 @@ jobs:
             -- python skills/typescript-ops/scripts/check-typescript-facts.py --live
 
       - name: threejs-ops packages vs npm registry (existence + three major)
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name threejs-ops \
             --drift "threejs-ops drift — a committed npm package is gone, or three left the 0.<release> scheme" \
@@ -99,6 +109,7 @@ jobs:
             -- python skills/threejs-ops/scripts/check-three-facts.py --live
 
       - name: figma-ops router + community inventory vs live index
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name figma-ops \
             --drift "figma-ops drift — the router names a plugin skill that no longer exists, or the community index lists skills references/skill-map.md doesn't" \
@@ -106,6 +117,7 @@ jobs:
             -- node skills/figma-ops/scripts/verify-freshness.mjs --live
 
       - name: loop-ops native-scheduling limits vs published docs
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name loop-ops \
             --drift "loop-ops drift — a native scheduling limit changed upstream; re-verify references/native-scheduling.md" \
@@ -113,6 +125,7 @@ jobs:
             -- python skills/loop-ops/scripts/check-native-facts.py --live
 
       - name: r-ops recommended packages still on CRAN
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name r-ops \
             --drift "r-ops drift — a recommended CRAN package no longer resolves (archived/removed)" \
@@ -120,6 +133,7 @@ jobs:
             -- python skills/r-ops/scripts/check-r-facts.py --live
 
       - name: isometric-ops cited packages vs npm registry
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name isometric-ops \
             --drift "isometric-ops drift — a cited npm package is gone or renamed" \
@@ -127,6 +141,7 @@ jobs:
             -- python skills/isometric-ops/scripts/check-iso-facts.py --live
 
       - name: hono-ops packages vs npm registry (existence + hono major)
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name hono-ops \
             --drift "hono-ops drift — a named npm package is gone, or hono shipped a major past v4" \
@@ -134,6 +149,7 @@ jobs:
             -- python skills/hono-ops/scripts/check-hono-facts.py --live
 
       - name: linear-ops facts vs npm, endpoints, published schema and docs
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name linear-ops \
             --drift "linear-ops drift - a package, endpoint, schema sentence or docs fact the skill states has changed" \
@@ -141,6 +157,7 @@ jobs:
             -- python skills/linear-ops/scripts/check-linear-facts.py --live
 
       - name: nextjs-ops packages vs npm registry (existence + Next.js/React majors)
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name nextjs-ops \
             --drift "nextjs-ops drift - a named npm package is gone, or Next.js/React shipped a major past the documented line (caching + rendering semantics move with the major)" \
@@ -148,6 +165,7 @@ jobs:
             -- python skills/nextjs-ops/scripts/check-nextjs-facts.py --live
 
       - name: craftcms-ops Craft + plugin majors vs Packagist
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name craftcms-ops \
             --drift "craftcms-ops drift - a package left Packagist, or Craft/a plugin shipped a stable major past the documented line (e.g. Craft 6, Formie 4)" \
@@ -155,6 +173,7 @@ jobs:
             -- python skills/craftcms-ops/scripts/check-craft-facts.py --live
 
       - name: web-perf-ops Core Web Vitals thresholds + tool majors (web-vitals source, npm)
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name web-perf-ops \
             --drift "web-perf-ops drift - Google moved a Core Web Vitals threshold, a tool shipped a new major or was deprecated, or @lhci/cli changed its bundled Lighthouse (audit ids move with it)" \
@@ -162,6 +181,7 @@ jobs:
             -- python skills/web-perf-ops/scripts/check-web-perf-facts.py --live
 
       - name: frontend-upgrade-ops packages vs npm + Packagist (majors + plugin-vue2 peer range)
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name frontend-upgrade-ops \
             --drift "frontend-upgrade-ops drift - Vite/Vue/Pinia/craft-vite shipped a major past the documented line, a package is gone, or @vitejs/plugin-vue2 widened its vite peer range (the Mix-to-Vite sequencing advice depends on it)" \
@@ -169,6 +189,7 @@ jobs:
             -- python skills/frontend-upgrade-ops/scripts/check-frontend-upgrade-facts.py --live
 
       - name: ddev-ops facts vs DDEV releases, docs, config schema, built-in commands + PHP/Node EOL
+        if: ${{ !cancelled() }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -178,6 +199,7 @@ jobs:
             -- python skills/ddev-ops/scripts/check-ddev-facts.py --live
 
       - name: docker-ops facts vs Compose/WSL/Podman/Lima/Colima/K8s/Helm/Gateway API releases, EOL floors, Desktop compaction
+        if: ${{ !cancelled() }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -187,6 +209,7 @@ jobs:
             -- python skills/docker-ops/scripts/check-docker-facts.py --live
 
       - name: docker-ops + kubernetes-ops recommended image tags still exist (amd64 + arm64)
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name docker-ops-image-tags \
             --drift "an image tag the container skills recommend is gone, or no longer serves both linux/amd64 and linux/arm64; update the example (and docker-facts.json if it is a floor)" \
@@ -194,6 +217,7 @@ jobs:
             -- python skills/docker-ops/scripts/check-image-tags.py --live skills/docker-ops/SKILL.md skills/docker-ops/references skills/docker-ops/assets skills/kubernetes-ops
 
       - name: repo-doctor AGENTS.md protocol vs Claude Code memory docs
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name repo-doctor \
             --drift "Claude Code's memory docs no longer state a fact the AGENTS.md protocol encodes (version floor, shadowing, the Project instructions setting, the 200-line target) - re-read the page and fix agents-md-protocol.md section 4" \
@@ -201,6 +225,7 @@ jobs:
             -- python skills/repo-doctor/scripts/check-memory-docs.py --live
 
       - name: repo-doctor tool profiles vs each agent tool's own docs
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name repo-doctor-tool-profiles \
             --drift "an agent tool's docs no longer state a loading fact tool-profiles.json encodes - re-read the source, then fix the profile, its live_phrase and verified date together" \
@@ -208,6 +233,7 @@ jobs:
             -- python skills/repo-doctor/scripts/check-tool-profiles.py --live
 
       - name: package-manager-ops Node/PHP tables + manager majors (nodejs.org, php.net, npm, Composer, GitHub)
+        if: ${{ !cancelled() }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -217,6 +243,7 @@ jobs:
             -- python skills/package-manager-ops/scripts/check-pm-facts.py --live
 
       - name: sentry-ops packages, privacy baseline and docs vs npm and docs.sentry.io
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name sentry-ops \
             --drift "sentry-ops drift - a Sentry package is gone or shipped a new major, the SDK gained a dataCollection category the strict baseline does not turn off, or a cited doc page moved" \
@@ -224,6 +251,7 @@ jobs:
             -- python skills/sentry-ops/scripts/check-sentry-facts.py --live
 
       - name: sandbox-ops provider facts (boat, E2B, Modal, Vercel, Daytona, Fly) vs their docs
+        if: ${{ !cancelled() }}
         run: |
           # No boat CLI on the runner, so boat's CLI-help half is skipped and the docs decide.
           bash .github/scripts/freshness-step.sh --name sandbox-ops \
@@ -232,6 +260,7 @@ jobs:
             -- python skills/sandbox-ops/scripts/check-sandbox-facts.py --live
 
       - name: shadcn-ops pin vs npm (age, majors, install scripts, ecosystem) + pinned CLI --help
+        if: ${{ !cancelled() }}
         run: |
           # Install the PINNED release (never @latest) with lifecycle scripts off, so the
           # verifier can compare its --help, migrate --list and init values with the facts.
@@ -247,6 +276,7 @@ jobs:
             -- python skills/shadcn-ops/scripts/check-shadcn-facts.py --live
 
       - name: cloudflare-ops Wrangler major vs npm registry
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name cloudflare-ops \
             --drift "cloudflare-ops drift - wrangler is gone from npm or shipped a major past v4; re-verify assets/cloudflare-facts.json and the prose (config + deploy advice moves with the major)" \
@@ -254,6 +284,7 @@ jobs:
             -- python skills/cloudflare-ops/scripts/check-cloudflare-facts.py --live
 
       - name: mcp-ops SDK packages vs npm + PyPI, spec URL still answers
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name mcp-ops \
             --drift "mcp-ops drift - an MCP SDK package is gone, a tracked SDK (@modelcontextprotocol/server, /client, /sdk, mcp, fastmcp) shipped a new major, or the spec URL stopped answering 200; re-verify assets/mcp-facts.json and the prose" \
@@ -261,6 +292,7 @@ jobs:
             -- python skills/mcp-ops/scripts/check-mcp-facts.py --live
 
       - name: migrate-ops migration targets vs latest stable lines (endoflife.date, npm)
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name migrate-ops \
             --drift "migrate-ops drift - a documented migration target (React, Laravel, Python, Node.js, TypeScript, Go, PHP) lags the latest stable line; update SKILL.md and assets/migrate-facts.json together" \
@@ -268,6 +300,7 @@ jobs:
             -- python skills/migrate-ops/scripts/check-migrate-facts.py --live
 
       - name: react-ops packages vs npm registry (React + ecosystem majors)
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name react-ops \
             --drift "react-ops drift - a package's latest npm major moved past the documented major, or a package is gone; re-verify assets/react-facts.json and the prose" \
@@ -275,6 +308,7 @@ jobs:
             -- python skills/react-ops/scripts/check-react-facts.py --live
 
       - name: rust-ops crates vs crates.io (tokio/axum/serde majors)
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name rust-ops \
             --drift "rust-ops drift - a core crate's latest stable major on crates.io moved past the documented major; re-verify assets/rust-facts.json and the prose" \
@@ -282,6 +316,7 @@ jobs:
             -- python skills/rust-ops/scripts/check-rust-facts.py --live
 
       - name: tailwind-ops packages vs npm registry (tailwindcss + @tailwindcss/* majors)
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name tailwind-ops \
             --drift "tailwind-ops drift - tailwindcss or an @tailwindcss package shipped a major past the documented one, or a package is gone; re-verify assets/tailwind-facts.json and the v4 prose" \
@@ -289,6 +324,7 @@ jobs:
             -- python skills/tailwind-ops/scripts/check-tailwind-facts.py --live
 
       - name: vue-ops packages vs npm registry (Vue, Nuxt + ecosystem majors)
+        if: ${{ !cancelled() }}
         run: |
           bash .github/scripts/freshness-step.sh --name vue-ops \
             --drift "vue-ops drift - a package's latest npm major moved past the documented major, or a package is gone; re-verify assets/vue-facts.json and the prose" \
@@ -296,6 +332,7 @@ jobs:
             -- python skills/vue-ops/scripts/check-vue-facts.py --live
 
       - name: pypi-ops publish workflow SHA pins vs their version tags
+        if: ${{ !cancelled() }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -305,6 +342,7 @@ jobs:
             -- python skills/pypi-ops/scripts/check-action-pins.py --live skills/pypi-ops/assets/publish.yml
 
       - name: GitHub Action refs still resolve
+        if: ${{ !cancelled() }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
