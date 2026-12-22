@@ -20,14 +20,14 @@
       ],
       "targets_when": [],
       "facts": [
-        {"id": "ancestors-at-launch", "claim": "ancestor files load at launch, ordered from the filesystem root down to the working directory", "live_phrase": "ordered from the filesystem root down to your working directory", "source": "https://code.claude.com/docs/en/memory"},
+        {"id": "ancestors-at-launch", "claim": "ancestor files load at launch, ordered from the filesystem root down to the working directory", "live_phrase": "ordered from the highest directory down to your working directory", "source": "https://code.claude.com/docs/en/memory"},
         {"id": "subdir-on-demand", "claim": "a subfolder's CLAUDE.md loads on demand (when Claude works with a file there), not at launch", "live_phrase": "it loads on demand rather than at launch", "source": "https://code.claude.com/docs/en/memory"},
         {"id": "subdir-agents-md-on-read", "claim": "a subfolder's AGENTS.md loads on Read only if that folder has no CLAUDE.md, .claude/CLAUDE.md or CLAUDE.local.md", "live_phrase": "that subdirectory has none of the three CLAUDE.md files of its own", "source": "https://code.claude.com/docs/en/memory"},
         {"id": "imports-relative", "claim": "@path imports resolve relative to the importing file, not the working directory", "live_phrase": "Relative paths resolve relative to the file containing the import", "source": "https://code.claude.com/docs/en/memory"},
         {"id": "imports-depth", "claim": "imports nest at most four hops", "live_phrase": "with a maximum depth of four hops", "source": "https://code.claude.com/docs/en/memory"},
         {"id": "imports-skip-code", "claim": "import parsing skips Markdown code spans and fenced code blocks", "live_phrase": "Import parsing skips Markdown code spans and fenced code blocks", "source": "https://code.claude.com/docs/en/memory"},
-        {"id": "imports-load-at-launch", "claim": "imports load at launch, so they organise a file without shrinking its context cost", "live_phrase": "imported files also load at launch", "source": "https://code.claude.com/docs/en/memory"},
-        {"id": "rules-without-paths", "claim": ".claude/rules files without a paths field load unconditionally at launch", "live_phrase": "Rules without a paths field are loaded unconditionally", "source": "https://code.claude.com/docs/en/memory"},
+        {"id": "imports-load-at-launch", "claim": "imports load at launch, so they organise a file without shrinking its context cost", "live_phrase": "imported files load together with the CLAUDE.md that imports them", "source": "https://code.claude.com/docs/en/memory"},
+        {"id": "rules-without-paths", "claim": ".claude/rules files without a paths field load unconditionally at launch", "live_phrase": "are loaded at launch with the same priority as .claude/CLAUDE.md", "source": "https://code.claude.com/docs/en/memory"},
         {"id": "no-precedence-rule", "claim": "contradictory instructions have no precedence rule; Claude may pick one arbitrarily", "live_phrase": "Claude may pick one arbitrarily", "source": "https://code.claude.com/docs/en/memory"}
       ]
     },
