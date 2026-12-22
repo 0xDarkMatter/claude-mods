@@ -3159,7 +3159,10 @@ cmd_stop() {
   fi
   log "sending SIGTERM to daemon (pid $pid)"
   kill -TERM "$pid" 2>/dev/null || true
-  local idle=0 waited=0 told=""
+  # FLEET_STOP_GRACE_SECS: idle seconds before SIGKILL. On a saturated machine a daemon can
+  # need more than 5 to unwind after its land.
+  local idle=0 waited=0 told="" grace=${FLEET_STOP_GRACE_SECS:-5}
+  [[ "$grace" =~ ^[1-9][0-9]*$ ]] || grace=5
   while kill -0 "$pid" 2>/dev/null; do
     sleep 1
     waited=$((waited + 1))
@@ -3174,7 +3177,7 @@ cmd_stop() {
       fi
     else
       idle=$((idle + 1))
-      if (( idle >= 5 )); then
+      if (( idle >= grace )); then
         log "daemon didn't exit on SIGTERM, sending SIGKILL"
         kill -KILL "$pid" 2>/dev/null || true
         remove_state_file "$PID_FILE" "daemon PID file" || return 1

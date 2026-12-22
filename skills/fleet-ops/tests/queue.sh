@@ -10,9 +10,11 @@
 echo "-- fleet queue (audited, one-at-a-time landing) --"
 QUEUE="$SKILL/scripts/queue.sh"
 QR="$SB/qrepo"
-QF=(--poll 1s --deadline 20s --mem-limit off)   # fast; the memory guard only where a case wants it
+# No QF case is meant to reach its deadline, so a long one costs nothing when they pass. 20s
+# did not cover two real lands on a machine at 100% CPU (2026-12-22, twice).
+QF=(--poll 1s --deadline 240s --mem-limit off)   # the memory guard only where a case wants it
 # A retry loop broken into "never stops" must fail this suite, not hang it.
-TO=""; command -v timeout >/dev/null 2>&1 && TO="timeout 120"
+TO=""; command -v timeout >/dev/null 2>&1 && TO="timeout 300"
 
 git init -q -b main "$QR"
 git -C "$QR" config user.email t@t; git -C "$QR" config user.name t
