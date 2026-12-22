@@ -1,7 +1,8 @@
 # Native Scheduling Primitives — what the harness now ships, and what it doesn't
 
-**Verified 2026-08-30** against the live tool schemas in-session (`CronCreate`/`CronList`/
-`CronDelete`, the `scheduled-tasks` MCP server, `ScheduleWakeup`) and the current docs:
+**Verified 2026-12-22** against the current docs (the tool schemas - `CronCreate`/`CronList`/
+`CronDelete`, the `scheduled-tasks` MCP server, `ScheduleWakeup` - were read in-session on
+2026-08-30):
 [scheduled-tasks](https://code.claude.com/docs/en/scheduled-tasks),
 [desktop-scheduled-tasks](https://code.claude.com/docs/en/desktop-scheduled-tasks),
 [routines](https://code.claude.com/docs/en/routines). These are fast-moving surfaces —
@@ -61,8 +62,9 @@ day-of-month and day-of-week are both constrained, a date matches if **either** 
   `.claude` directory — when feature-flag fetching is off (and it errors if that path is a
   symlink). So "no effect" is what the tool reports in a normal session, not a universal
   law. Either way it is not a foundation for an unattended loop; don't design around it.
-- **Seven-day expiry.** A recurring task fires one final time 7 days after creation, then
-  deletes itself. This is a hard ceiling on unattended lifetime.
+- **30-day expiry.** A recurring task fires one final time 30 days after creation, then
+  deletes itself. Before Claude Code v2.1.330 the limit was 7 days, and tasks created on
+  those versions keep it. This is a hard ceiling on unattended lifetime.
 - **Fires only while the REPL is idle.** Not mid-response. If Claude is busy when a task
   comes due, it waits for the turn to end.
 - **No catch-up.** A missed window fires **once** on return to idle, never once per
@@ -77,7 +79,7 @@ day-of-month and day-of-week are both constrained, a date matches if **either** 
 - `CLAUDE_CODE_DISABLE_CRON=1` disables the scheduler entirely — cron tools *and* `/loop`.
 
 **Verdict for loop-ops:** `session-cron` is an **L1 supervised** host only. It cannot host
-an unattended L2/L3 loop: it needs an open idle session and evaporates after 7 days.
+an unattended L2/L3 loop: it needs an open idle session and evaporates after 30 days.
 `loop-doctor` treats `host: session-cron` at L2+ as a predicted runtime failure.
 
 ### `/loop` — the bundled skill, and its dynamic mode
@@ -180,8 +182,8 @@ the machine off — at the cost of the local filesystem.
 
 - **Schedule** — presets (hourly/daily/weekdays/weekly) or a cron set via `/schedule
   update`; **minimum interval one hour, faster expressions are rejected**. Also one-off
-  runs at a timestamp, which auto-disable after firing and do **not** count against the
-  daily run cap.
+  runs at a timestamp, which auto-disable after firing and count against the same hourly
+  limit.
 - **API** — a per-routine `/fire` endpoint. `POST` with a bearer token starts a run and
   returns a session URL. An optional `text` field carries run-specific context.
 - **GitHub** — `pull_request` and `release` events, with filters (author, title, body,
@@ -203,32 +205,35 @@ session — it can be an alerting system POSTing to `/fire`.
   token from becoming instruction injection. Treat it exactly as
   [prompt-injection-defense](../../prompt-injection-defense/SKILL.md) treats any ingested
   content. The token is shown **once** at generation; rotate via Regenerate/Revoke.
-- **A native escalation gate on pushes.** Claude pushes to `claude/`-prefixed branches
-  freely; a push to any other branch is **rejected** if the branch is protected, someone
-  else has an open PR from it, or it carries commits authored by someone else. That is
-  close to loop-ops' "never push to main" rule, enforced by the platform.
+- **`claude/` branches are a default, not a gate.** Claude pushes to a `claude/`-prefixed
+  branch unless the prompt directs it elsewhere. The control is GitHub branch protection or
+  rulesets, applied to the GitHub access you connected: a rule that access can bypass does
+  not block a run's push. Protect `main` before you rely on "never push to main".
 
-**No permission mode at all.** Routines "run autonomously as full Claude Code cloud
-sessions: there is no permission-mode picker and no approval prompts during a run." The
-boundary therefore *cannot* come from a permission mode — it comes from three other
-places, and scoping them is the entire safety story:
+**No permission-mode choice.** You don't pick a mode when you create the task: a run on
+Anthropic's cloud starts in **auto mode**, where a classifier allows or blocks what would
+otherwise prompt. It is not prompt-free: an ask rule, or repeated classifier blocks, leaves
+a permission prompt **waiting in the run's session** until someone answers it. If auto mode
+is unavailable (turned off by the organization, or unsupported by the model), the run keeps
+the mode it launched in. A classifier is a backstop, not a boundary you declared, so the
+boundary still comes from three other places:
 
 1. **Repositories** selected (each cloned fresh from its default branch)
 2. **Environment** network policy — the Default environment is *Trusted*, allowing only
    the default allowlist; off-list hosts fail `403 x-deny-reason: host_not_allowed`
 3. **Connectors** — **all connected connectors are attached by default**, and Claude may
-   use every tool from an included connector, writes included, without asking. Remove
+   use an included connector during a run, writes included. Remove
    everything the routine does not need. This is the single most common over-grant.
 
 **Other limits:** research preview (surface may change); the `/fire` endpoint ships behind
 a dated beta header; GitHub webhook events have per-routine and per-account hourly caps
-and events beyond them are **dropped**; there is a daily cap on runs started per account
-(one-off runs exempt); routines belong to an individual account and act as that identity;
+and events beyond them are **dropped**; runs are capped per hour, not per day (100 scheduled
+runs per account, one-off runs included; 30 per task for Run now and `/fire` combined); routines belong to an individual account and act as that identity;
 Team/Enterprise Owners can disable them org-wide.
 
-**And the trap that looks like success:** a green status in the run list "means the session
-started and exited without an infrastructure error. It does not mean the task in your
-prompt succeeded." A loop that grades itself on run status is grading the wrong thing —
+**And the trap that looks like success:** a **Succeeded** run means only that the session
+ended without a reported failure. Blocked requests, missing connector tools and unfinished
+work show in the transcript, not on the row. A loop that grades itself on run status is grading the wrong thing —
 which is exactly why the loop's own `verify` gate stays load-bearing.
 
 ---
@@ -237,7 +242,7 @@ which is exactly why the loop's own `verify` gate stays load-bearing.
 
 The plumbing is theirs now. The discipline is still yours.
 
-| Loop-ops primitive | Native answer (2026-08-30) | Still yours to build |
+| Loop-ops primitive | Native answer (2026-12-22) | Still yours to build |
 |---|---|---|
 | **Schedule** | ✅ all four hosts | picking the host against the constraint, not the habit |
 | **Fresh context per tick** | ✅ desktop-task, cloud-routine | writing a genuinely self-contained prompt |
@@ -245,9 +250,9 @@ The plumbing is theirs now. The discipline is still yours.
 | **Kill switch** | ~ Paused toggle, `Esc`, `CronDelete` | an **in-prompt** sentinel check — the out-of-band ones can't stop a tick already running |
 | **Run log** | ~ run history / skipped-run reasons | what the loop *decided* and what it cost |
 | **State between ticks** | ❌ (the task folder is a place, not a spine) | `STATE.md` — [state-spine.md](state-spine.md) |
-| **Budget** | ❌ (a daily run cap is not a token budget) | `budget_tokens`, enforced in the run prompt |
+| **Budget** | ❌ (an hourly run cap is not a token budget) | `budget_tokens`, enforced in the run prompt |
 | **The verify gate** | ❌ (green status ≠ success) | `verify:` — and it is an eval, see below |
-| **The escalation rule** | ~ routines' branch-push guard only | the full never-auto-land list |
+| **The escalation rule** | ~ auto mode's classifier and GitHub branch protection | the full never-auto-land list |
 | **The tier ladder** | ❌ | L1 → L2 → L3, earned |
 
 **A loop's `verify` gate is an eval.** Everything the eval discipline says about scoring —
@@ -262,9 +267,9 @@ call rather than a green test run; a gate you cannot trust is a loop you cannot 
 
 ```
 Needs local files / build / tools?
-  ├─ no  → cloud-routine        (machine off; ≥1h; scope repos+env+connectors, no perm mode)
+  ├─ no  → cloud-routine        (machine off; ≥1h; scope repos+env+connectors, no perm-mode choice)
   └─ yes → unattended?
-            ├─ no  → session-cron (/loop)   L1 supervised only; 7-day expiry
+            ├─ no  → session-cron (/loop)   L1 supervised only; 30-day expiry
             └─ yes → desktop-task           (durable, per-task perms, worktree toggle)
                      └─ need sub-minute cadence, or non-Claude-Code control?
                         → external + loop-run.sh

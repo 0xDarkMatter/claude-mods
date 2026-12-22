@@ -19,7 +19,7 @@ non-Claude-Code control.
 
 | Mechanism | `host:` | Runs on | Local files? | Open session? | Min interval | Best for |
 |---|---|---|---|---|---|---|
-| **`/loop`** (bundled skill) + `CronCreate` | `session-cron` | your machine | ✅ | **yes, idle** | 1 min | supervised, in-session polling (**L1 only** — 7-day expiry) |
+| **`/loop`** (bundled skill) + `CronCreate` | `session-cron` | your machine | ✅ | **yes, idle** | 1 min | supervised, in-session polling (**L1 only** — 30-day expiry) |
 | **`ScheduleWakeup`** — `/loop`'s dynamic mode | `session-cron` | your machine | ✅ | yes | 60 s–1 h clamp | self-pacing one task; Claude picks each delay |
 | **Desktop scheduled task** (`scheduled-tasks` MCP) | `desktop-task` | your machine | ✅ | no (app open) | 1 min | **the local-first unattended default** — loops that touch the repo/build/tools |
 | **Cloud routine** (`/schedule` → [Routines](https://code.claude.com/docs/en/routines)) | `cloud-routine` | **Anthropic cloud** | ❌ **fresh clone** | no | **1 hour** | unattended loops needing **no** local state (GitHub PRs, web, connectors) |
@@ -29,16 +29,16 @@ non-Claude-Code control.
 Declare the choice as `host:` in `loop.config.yaml`; `loop-doctor` then enforces that
 host's real constraints instead of assuming a local `claude -p`.
 
-> **Three load-bearing caveats, all verified 2026-08-30:**
+> **Three load-bearing caveats, all verified 2026-12-22:**
 >
 > 1. **Cloud routines run on a fresh clone with no access to your local files.** A loop
 >    that touches a local repo, build, model dir, or tool **cannot** be a cloud routine —
->    use a Desktop scheduled task or `/loop`. They also have **no permission mode at all**:
+>    use a Desktop scheduled task or `/loop`. You also **cannot choose a permission mode** (runs start in auto mode):
 >    the boundary is repos + environment network policy + connectors, and *every* connected
 >    connector attaches by default.
 > 2. **`/loop` and `CronCreate` are session-scoped and expire.** In-memory, gone on a new
 >    conversation (`--resume` restores unexpired ones), fire only while the session is
->    **idle**, and every recurring job **self-deletes 7 days after creation**. That makes
+>    **idle**, and every recurring job **self-deletes 30 days after creation**. That makes
 >    `session-cron` an L1-supervised host — never the home of an unattended loop.
 > 3. **A Desktop task's worktree toggle is OFF by default**, so a run works against your
 >    working directory *including uncommitted changes*. At L2+ turn it on, or the loop's
@@ -253,7 +253,7 @@ The cadence fires; the work is done by the layers this repo already ships:
 
 1. **L1, supervised:** `/loop 15m` in a session (`host: session-cron`), running a
    read-only "report PR state to STATE.md" prompt. You watch it; it writes nothing but the
-   snapshot. Permission mode `plan`. Remember the 7-day expiry — this host is for the
+   snapshot. Permission mode `plan`. Remember the 30-day expiry — this host is for the
    proving period, not the destination.
 2. **Prove judgment:** read a week of `STATE.md` snapshots + the run-log. Is its triage
    right? Does readiness hold?
